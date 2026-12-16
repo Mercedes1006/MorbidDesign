@@ -159,9 +159,9 @@ const CHAMBERS: Array<{
 
 const THEME_ORDER: WorkspaceTheme[] = ['obsidian', 'oxblood', 'vellum'];
 const THEME_LABELS: Record<WorkspaceTheme, string> = {
-  obsidian: 'Obsidian',
-  oxblood: 'Oxblood',
-  vellum: 'Vellum',
+  obsidian: 'Noir Silver',
+  oxblood: 'Crimson Noir',
+  vellum: 'Alabaster',
 };
 
 export function App() {

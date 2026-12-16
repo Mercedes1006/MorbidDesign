@@ -133,9 +133,9 @@ export const AnalyticsChamber: React.FC<AnalyticsChamberProps> = ({
             <svg viewBox="0 0 420 180" style={{ width: '100%', height: 180 }}>
               {(
                 [
-                  { key: 'economy', label: 'Economy ($0.04)', val: stats.tierCounts.economy, color: '#7c7162' },
-                  { key: 'balanced', label: 'Balanced ($0.13)', val: stats.tierCounts.balanced, color: '#659e88' },
-                  { key: 'masterpiece', label: 'Masterpiece ($0.18)', val: stats.tierCounts.masterpiece, color: '#c9a66b' },
+                  { key: 'economy', label: 'Economy ($0.04)', val: stats.tierCounts.economy, color: 'var(--ink-muted)' },
+                  { key: 'balanced', label: 'Balanced ($0.13)', val: stats.tierCounts.balanced, color: 'var(--accent-verdigris)' },
+                  { key: 'masterpiece', label: 'Masterpiece ($0.18)', val: stats.tierCounts.masterpiece, color: 'var(--accent-brass)' },
                 ] as const
               ).map((row, idx) => {
                 const y = 24 + idx * 52;

@@ -100,7 +100,7 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
             <div
               style={{
                 padding: matFrame ? 20 : 0,
-                background: matFrame ? '#16120f' : 'transparent',
+                background: matFrame ? 'var(--bg-surface)' : 'transparent',
                 border: matFrame ? '1px solid var(--border-strong)' : 'none',
                 transition: 'transform 160ms ease',
                 transform: `scale(${zoom})`,
