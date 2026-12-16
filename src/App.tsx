@@ -617,30 +617,34 @@ export function App() {
       {/* Left Archival Navigation Rail */}
       <aside className="atelier-rail">
         <div className="rail-brand">
-          <div className="brand-mark">
+          <div className="rail-brand-top">
             <div className="brand-crest">M</div>
-            {!collapsed && (
-              <div style={{ minWidth: 0 }}>
-                <div className="brand-title">The Morbid Atelier</div>
-                <div className="brand-sub">Phase III · Grand Atelier</div>
-              </div>
-            )}
+            <button
+              className="btn btn-ghost btn-xs"
+              onClick={() =>
+                setState((prev) => ({
+                  ...prev,
+                  uiPreferences: {
+                    ...prev.uiPreferences,
+                    sidebarCollapsed: !prev.uiPreferences.sidebarCollapsed,
+                  },
+                }))
+              }
+              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            >
+              {collapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
+            </button>
           </div>
-          <button
-            className="btn btn-ghost btn-xs"
-            onClick={() =>
-              setState((prev) => ({
-                ...prev,
-                uiPreferences: {
-                  ...prev.uiPreferences,
-                  sidebarCollapsed: !prev.uiPreferences.sidebarCollapsed,
-                },
-              }))
-            }
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {collapsed ? <PanelLeftOpen size={14} /> : <PanelLeftClose size={14} />}
-          </button>
+          {!collapsed && (
+            <div className="brand-mark">
+              <div className="brand-title">
+                The Morbid{' '}
+                <br />
+                Atelier
+              </div>
+              <div className="brand-sub">Phase III · Grand Atelier</div>
+            </div>
+          )}
         </div>
 
         <nav className="rail-nav" aria-label="Atelier Chambers">
