@@ -168,6 +168,9 @@ export function App() {
   const [state, setState] = useState<AtelierState>(() => createInitialSeedState());
   const [hydrated, setHydrated] = useState(false);
   const [activeChamber, setActiveChamber] = useState<ChamberId>('studio');
+  const [promptLabTab, setPromptLabTab] = useState<
+    'alchemist' | 'oracle' | 'lexicon' | 'styles' | 'versions'
+  >('alchemist');
   const [draft, setDraft] = useState<StudioDraft>(DEFAULT_STUDIO_DRAFT);
   const [isGenerating, setIsGenerating] = useState(false);
 
@@ -566,6 +569,26 @@ export function App() {
         },
       },
       {
+        id: 'act-alchemist',
+        group: 'Alchemist',
+        label: 'Open Prompt Alchemist & Conflict Detector',
+        hint: 'Transmute plain ideas + audit prompt health',
+        action: () => {
+          setPromptLabTab('alchemist');
+          setActiveChamber('prompt-lab');
+        },
+      },
+      {
+        id: 'act-oracle',
+        group: 'Oracle',
+        label: 'Draw Morbid Oracle Spread (24-Card Arcana)',
+        hint: 'Alchemical Triad Tarot spread',
+        action: () => {
+          setPromptLabTab('oracle');
+          setActiveChamber('prompt-lab');
+        },
+      },
+      {
         id: 'act-theme',
         group: 'Theme',
         label: `Cycle Workspace Theme (Current: ${THEME_LABELS[state.uiPreferences.theme]})`,
@@ -800,10 +823,13 @@ export function App() {
 
           {activeChamber === 'prompt-lab' && (
             <PromptLabChamber
+              key={promptLabTab}
               draft={draft}
               onChangeDraft={setDraft}
               vocabulary={state.vocabulary}
               promptHistory={state.promptHistory}
+              googleConfig={state.providerConfigs['google-imagen']}
+              initialTab={promptLabTab}
               onAddVocabulary={(entry: Omit<VocabularyEntry, 'id' | 'createdAt' | 'usageCount'>) => {
                 setState((prev) => ({
                   ...prev,

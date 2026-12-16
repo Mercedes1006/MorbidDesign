@@ -683,7 +683,7 @@ export const SEED_ARTWORKS: Artwork[] = [
   {
     id: 'art-moth-reliquary',
     title: 'Plate I — Acherontia under Tarnished Cloche',
-    imageUrl: '/demo-artworks/moth-reliquary.jpg',
+    imageUrl: './demo-artworks/moth-reliquary.jpg',
     prompt:
       "(death's-head hawkmoth:1.25), (tarnished glass bell-jar reliquary:1.15), dried black hellebore blossoms, moth-eaten parchment scroll tied with twine, (Caravaggio candlelit tenebrism:1.35), (Old Master glazed oil on linen:1.25), lampblack, bone ivory, and burnished brass, fine aged oil craquelure",
     negativePrompt:
@@ -743,7 +743,7 @@ export const SEED_ARTWORKS: Artwork[] = [
   {
     id: 'art-anatomical-botanical',
     title: 'Plate II — Cor Belladonna (Folio Specimen)',
-    imageUrl: '/demo-artworks/anatomical-botanical.jpg',
+    imageUrl: './demo-artworks/anatomical-botanical.jpg',
     prompt:
       '(anatomical heart entwined with nightshade:1.30), golden roots and pale luna moths, (17th-century copperplate intaglio engraving:1.30), hand-tinted botanical watercolor plate, dried oxblood crimson and oxidized verdigris, foxed rag parchment with deckled edges, centered scientific specimen symmetry',
     negativePrompt:
@@ -802,7 +802,7 @@ export const SEED_ARTWORKS: Artwork[] = [
   {
     id: 'art-cathedral-nocturne',
     title: 'Plate III — Cloister of the Silver Vigil',
-    imageUrl: '/demo-artworks/cathedral-nocturne.jpg',
+    imageUrl: './demo-artworks/cathedral-nocturne.jpg',
     prompt:
       '(ruined vaulted abbey cloister:1.25), ornate stone lectern, wax-dripping wrought-iron candelabra, (cold shaft of silver moonlight:1.25), drifting frankincense and myrrh smoke, damp nocturnal limestone chill, Early German Romanticism, obsidian soot, cold pewter, and amber candlewick',
     negativePrompt:
@@ -861,7 +861,7 @@ export const SEED_ARTWORKS: Artwork[] = [
   {
     id: 'art-vanitas-still-life',
     title: 'Plate IV — Vanitas with Astrolabe & Black Sand',
-    imageUrl: '/demo-artworks/vanitas-still-life.jpg',
+    imageUrl: './demo-artworks/vanitas-still-life.jpg',
     prompt:
       '(cracked porcelain cranium:1.25), (antique brass astrolabe and black-sand hourglass:1.20), wilted deep crimson damask roses, draped obsidian velvet, pyramidal Dutch still-life table arrangement, (Caravaggio candlelit tenebrism:1.30), Old Master glazed oil on linen, solemn memento mori melancholy',
     negativePrompt:
@@ -966,7 +966,7 @@ export const SEED_REFERENCES: ReferenceItem[] = [
   {
     id: 'ref-vanitas-study',
     title: 'Vanitas Chiaroscuro & Brass Speculars',
-    imageUrl: '/demo-artworks/vanitas-still-life.jpg',
+    imageUrl: './demo-artworks/vanitas-still-life.jpg',
     palette: [
       { hex: '#131010', name: 'Obsidian Velvet', percentage: 41 },
       { hex: '#433123', name: 'Walnut Ledge', percentage: 19 },
@@ -988,7 +988,7 @@ export const SEED_REFERENCES: ReferenceItem[] = [
   {
     id: 'ref-botanical-plate',
     title: 'Copperplate Hatching & Aged Vellum',
-    imageUrl: '/demo-artworks/anatomical-botanical.jpg',
+    imageUrl: './demo-artworks/anatomical-botanical.jpg',
     palette: [
       { hex: '#18130f', name: 'Soot Ink', percentage: 30 },
       { hex: '#5c4b37', name: 'Aged Vellum', percentage: 26 },

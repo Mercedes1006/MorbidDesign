@@ -137,9 +137,16 @@ function hydrateMissingFields(raw: Partial<AtelierState>): AtelierState {
     },
   };
 
+  const fixDemoUrl = (url: string) =>
+    url.startsWith('/demo-artworks/') ? `.${url}` : url;
+
   return {
-    artworks: Array.isArray(raw.artworks) ? raw.artworks : [],
-    references: Array.isArray(raw.references) ? raw.references : [],
+    artworks: Array.isArray(raw.artworks)
+      ? raw.artworks.map((a) => ({ ...a, imageUrl: fixDemoUrl(a.imageUrl) }))
+      : [],
+    references: Array.isArray(raw.references)
+      ? raw.references.map((r) => ({ ...r, imageUrl: fixDemoUrl(r.imageUrl) }))
+      : [],
     moodboards: Array.isArray(raw.moodboards) ? raw.moodboards : [],
     presets: Array.isArray(raw.presets) ? raw.presets : [],
     vocabulary:

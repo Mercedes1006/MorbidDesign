@@ -3,17 +3,20 @@ import {
   ArrowRight,
   BookOpen,
   Dices,
+  FlaskConical,
   GitBranch,
   History,
   Plus,
   RotateCcw,
   Search,
   Sliders,
+  Sparkles,
   Star,
   Trash2,
 } from 'lucide-react';
 import type {
   PromptVersion,
+  ProviderConfig,
   StudioDraft,
   VocabCategory,
   VocabularyEntry,
@@ -24,12 +27,15 @@ import {
   composeSerendipityDraft,
   computeWordDiff,
 } from '../utils/promptCompiler';
+import { MorbidOraclePanel, PromptAlchemistPanel } from './AlchemistAndOracle';
 
 interface PromptLabChamberProps {
   draft: StudioDraft;
   onChangeDraft: (next: StudioDraft) => void;
   vocabulary: VocabularyEntry[];
   promptHistory: PromptVersion[];
+  googleConfig: ProviderConfig;
+  initialTab?: 'alchemist' | 'oracle' | 'lexicon' | 'styles' | 'versions';
   onAddVocabulary: (entry: Omit<VocabularyEntry, 'id' | 'createdAt' | 'usageCount'>) => void;
   onDeleteVocabulary: (id: string) => void;
   onToggleFavoriteVocab: (id: string) => void;
@@ -58,6 +64,8 @@ export const PromptLabChamber: React.FC<PromptLabChamberProps> = ({
   onChangeDraft,
   vocabulary,
   promptHistory,
+  googleConfig,
+  initialTab = 'alchemist',
   onAddVocabulary,
   onDeleteVocabulary,
   onToggleFavoriteVocab,
@@ -67,7 +75,9 @@ export const PromptLabChamber: React.FC<PromptLabChamberProps> = ({
   onGoToStudio,
   onNotify,
 }) => {
-  const [subTab, setSubTab] = useState<'lexicon' | 'styles' | 'versions'>('lexicon');
+  const [subTab, setSubTab] = useState<'alchemist' | 'oracle' | 'lexicon' | 'styles' | 'versions'>(
+    initialTab,
+  );
   const [categoryFilter, setCategoryFilter] = useState<VocabCategory | 'all'>('all');
   const [search, setSearch] = useState('');
   const [onlyFavorites, setOnlyFavorites] = useState(false);
@@ -177,24 +187,38 @@ export const PromptLabChamber: React.FC<PromptLabChamberProps> = ({
   return (
     <div className="stack">
       <div className="row-between wrap">
-        <div className="tabs">
+        <div className="tabs wrap">
+          <button
+            id="tab-alchemist"
+            className={`tab-btn ${subTab === 'alchemist' ? 'active' : ''}`}
+            onClick={() => setSubTab('alchemist')}
+          >
+            <FlaskConical size={14} /> Prompt Alchemist
+          </button>
+          <button
+            id="tab-oracle"
+            className={`tab-btn ${subTab === 'oracle' ? 'active' : ''}`}
+            onClick={() => setSubTab('oracle')}
+          >
+            <Sparkles size={14} /> Morbid Oracle (24)
+          </button>
           <button
             className={`tab-btn ${subTab === 'lexicon' ? 'active' : ''}`}
             onClick={() => setSubTab('lexicon')}
           >
-            <BookOpen size={14} /> Gothic & Macabre Lexicon ({vocabulary.length})
+            <BookOpen size={14} /> Lexicon ({vocabulary.length})
           </button>
           <button
             className={`tab-btn ${subTab === 'styles' ? 'active' : ''}`}
             onClick={() => setSubTab('styles')}
           >
-            <Sliders size={14} /> Style Blending Matrix ({draft.styleBlend.length})
+            <Sliders size={14} /> Style Blend ({draft.styleBlend.length})
           </button>
           <button
             className={`tab-btn ${subTab === 'versions' ? 'active' : ''}`}
             onClick={() => setSubTab('versions')}
           >
-            <History size={14} /> Prompt Versioning & Diff ({promptHistory.length})
+            <History size={14} /> Diff &amp; History ({promptHistory.length})
           </button>
         </div>
 
@@ -226,6 +250,25 @@ export const PromptLabChamber: React.FC<PromptLabChamberProps> = ({
           <div className="compiled-box">{compiled}</div>
         </div>
       </section>
+
+      {subTab === 'alchemist' && (
+        <PromptAlchemistPanel
+          draft={draft}
+          onChangeDraft={onChangeDraft}
+          googleConfig={googleConfig}
+          onGoToStudio={onGoToStudio}
+          onNotify={onNotify}
+        />
+      )}
+
+      {subTab === 'oracle' && (
+        <MorbidOraclePanel
+          draft={draft}
+          onChangeDraft={onChangeDraft}
+          onGoToStudio={onGoToStudio}
+          onNotify={onNotify}
+        />
+      )}
 
       {subTab === 'lexicon' && (
         <div className="promptlab-layout">

@@ -124,5 +124,6 @@ function atelierProviderProxyPlugin(): Plugin {
 }
 
 export default defineConfig({
+  base: './',
   plugins: [react(), atelierProviderProxyPlugin()],
 });

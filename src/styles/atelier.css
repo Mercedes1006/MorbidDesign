@@ -1123,10 +1123,73 @@ input[type='range'] {
   margin: 4px 0;
 }
 
+/* Morbid Oracle Tarot Spread */
+.oracle-spread-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.oracle-card {
+  background: var(--bg-canvas);
+  background-image: var(--surface-sheen);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 180ms ease, transform 180ms ease;
+}
+
+.oracle-card:hover {
+  border-color: var(--border-accent);
+  transform: translateY(-2px);
+}
+
+.oracle-card.reversed {
+  border-color: rgba(224, 72, 90, 0.42);
+}
+
+.oracle-card.locked {
+  box-shadow: 0 0 0 1px var(--accent-brass);
+}
+
+.oracle-sigil-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 12px;
+  border-radius: 6px;
+  background: var(--bg-void);
+  border: 1px solid var(--border-hairline);
+  color: var(--accent-oxblood);
+  position: relative;
+}
+
+.oracle-numeral {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  letter-spacing: 0.08em;
+}
+
+.oracle-card-name {
+  font-size: 22px;
+  line-height: 1.15;
+  color: var(--ink-primary);
+}
+
 @media (max-width: 1120px) {
   .studio-layout,
   .promptlab-layout,
-  .lightbox-grid {
+  .lightbox-grid,
+  .oracle-spread-grid {
     grid-template-columns: 1fr;
   }
   .grid-4 {
