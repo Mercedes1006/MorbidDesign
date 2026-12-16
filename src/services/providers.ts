@@ -24,6 +24,12 @@ export interface ProviderMeta {
   models: string[];
 }
 
+export interface ServerProviderStatus {
+  google: boolean;
+  openai: boolean;
+  replicate: boolean;
+}
+
 export const PROVIDERS_CATALOG: Record<ProviderId, ProviderMeta> = {
   'atelier-darkroom': {
     id: 'atelier-darkroom',
@@ -42,8 +48,14 @@ export const PROVIDERS_CATALOG: Record<ProviderId, ProviderMeta> = {
     isFree: false,
     requiresKey: true,
     description:
-      'Direct browser REST call to Google Generative Language Imagen / Gemini image models using your own API key.',
-    models: ['imagen-3.0-generate-002', 'gemini-2.5-flash-image'],
+      'Gemini 2.5 Flash Image (with visual Moodboard reference conditioning) and Imagen 4 / 3 via Google AI Studio API.',
+    models: [
+      'gemini-2.5-flash-image',
+      'imagen-4.0-generate-001',
+      'imagen-4.0-fast-generate-001',
+      'imagen-4.0-ultra-generate-001',
+      'imagen-3.0-generate-002',
+    ],
   },
   'openai-images': {
     id: 'openai-images',
@@ -52,8 +64,8 @@ export const PROVIDERS_CATALOG: Record<ProviderId, ProviderMeta> = {
     isFree: false,
     requiresKey: true,
     description:
-      'Direct OpenAI Images API (gpt-image-1 / dall-e-3) with strict pre-flight cost ledger tracking.',
-    models: ['gpt-image-1', 'dall-e-3'],
+      'OpenAI Images API (gpt-image-1 / dall-e-3) with strict pre-flight cost ledger tracking.',
+    models: ['gpt-image-1', 'gpt-image-1-mini', 'dall-e-3'],
   },
   'replicate-flux': {
     id: 'replicate-flux',
@@ -62,8 +74,12 @@ export const PROVIDERS_CATALOG: Record<ProviderId, ProviderMeta> = {
     isFree: false,
     requiresKey: true,
     description:
-      'Replicate predictions API for FLUX 1.1 Pro, FLUX Schnell, or fine-tuned gothic SDXL checkpoints.',
-    models: ['black-forest-labs/flux-1.1-pro', 'black-forest-labs/flux-schnell', 'stability-ai/sdxl'],
+      'Replicate models API for FLUX 1.1 Pro, FLUX Schnell, or fine-tuned SDXL checkpoints (proxied in dev).',
+    models: [
+      'black-forest-labs/flux-1.1-pro',
+      'black-forest-labs/flux-schnell',
+      'stability-ai/sdxl',
+    ],
   },
   'local-sd': {
     id: 'local-sd',
@@ -84,13 +100,79 @@ export interface GenerationOutcome {
   error?: string;
 }
 
-function mapOpenAiSize(aspect: AspectRatio): string {
-  if (aspect === '3:4' || aspect === '2:3' || aspect === '9:16') return '1024x1536';
-  if (aspect === '4:3' || aspect === '16:9') return '1536x1024';
-  return '1024x1024';
+export async function fetchServerProviderStatus(): Promise<ServerProviderStatus> {
+  try {
+    const res = await fetch('/api/provider-status', { signal: AbortSignal.timeout(2500) });
+    if (!res.ok) return { google: false, openai: false, replicate: false };
+    const data = (await res.json()) as Partial<ServerProviderStatus>;
+    return {
+      google: Boolean(data.google),
+      openai: Boolean(data.openai),
+      replicate: Boolean(data.replicate),
+    };
+  } catch {
+    return { google: false, openai: false, replicate: false };
+  }
 }
 
-export async function testLocalSdConnection(endpointUrl: string): Promise<{ ok: boolean; message: string }> {
+export async function testGoogleConnection(
+  apiKey: string,
+  endpointUrl: string,
+): Promise<{ ok: boolean; message: string; imageModels?: string[] }> {
+  try {
+    const serverStatus = await fetchServerProviderStatus();
+    const trimmedKey = apiKey.trim();
+    const useProxy = serverStatus.google && !trimmedKey;
+
+    if (!trimmedKey && !useProxy) {
+      return {
+        ok: false,
+        message: 'No Google API key configured. Enter your key or connect GEMINI_API_KEY.',
+      };
+    }
+
+    const base = useProxy
+      ? '/api/google/v1beta'
+      : endpointUrl.replace(/\/$/, '') || 'https://generativelanguage.googleapis.com/v1beta';
+
+    const headers: Record<string, string> = {};
+    if (trimmedKey) headers['x-goog-api-key'] = trimmedKey;
+
+    const res = await fetch(`${base}/models?pageSize=100`, {
+      method: 'GET',
+      headers,
+      signal: AbortSignal.timeout(8000),
+    });
+
+    if (!res.ok) {
+      const txt = await res.text();
+      return {
+        ok: false,
+        message: `Google API returned HTTP ${res.status}: ${txt.slice(0, 140)}`,
+      };
+    }
+
+    const json = (await res.json()) as { models?: Array<{ name?: string }> };
+    const names = (json.models ?? [])
+      .map((m) => (m.name ?? '').replace(/^models\//, ''))
+      .filter((n) => /imagen|image/i.test(n));
+
+    return {
+      ok: true,
+      imageModels: names,
+      message: `Connected to Google AI Studio (${names.length > 0 ? `${names.length} image models available: ${names.slice(0, 4).join(', ')}` : 'API key valid'})`,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      message: err instanceof Error ? err.message : 'Google connection test failed.',
+    };
+  }
+}
+
+export async function testLocalSdConnection(
+  endpointUrl: string,
+): Promise<{ ok: boolean; message: string }> {
   try {
     const clean = endpointUrl.replace(/\/$/, '');
     const res = await fetch(`${clean}/sdapi/v1/sd-models`, {
@@ -101,7 +183,10 @@ export async function testLocalSdConnection(endpointUrl: string): Promise<{ ok: 
       return { ok: false, message: `Server responded with HTTP ${res.status}` };
     }
     const models = (await res.json()) as unknown[];
-    return { ok: true, message: `Connected (${Array.isArray(models) ? models.length : 0} local models detected)` };
+    return {
+      ok: true,
+      message: `Connected (${Array.isArray(models) ? models.length : 0} local models detected)`,
+    };
   } catch (err) {
     return {
       ok: false,
@@ -111,6 +196,54 @@ export async function testLocalSdConnection(endpointUrl: string): Promise<{ ok: 
           : 'Unreachable local SD server.',
     };
   }
+}
+
+function mapOpenAiSize(aspect: AspectRatio): string {
+  if (aspect === '3:4' || aspect === '2:3' || aspect === '9:16') return '1024x1536';
+  if (aspect === '4:3' || aspect === '16:9') return '1536x1024';
+  return '1024x1024';
+}
+
+async function imageUrlToInlineData(
+  imageUrl: string,
+): Promise<{ mimeType: string; data: string } | null> {
+  try {
+    if (imageUrl.startsWith('data:')) {
+      const match = imageUrl.match(/^data:([^;]+);base64,(.+)$/);
+      if (match) return { mimeType: match[1], data: match[2] };
+      return null;
+    }
+    const res = await fetch(imageUrl);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    const mimeType = blob.type || 'image/jpeg';
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+    const base64 = dataUrl.split(',')[1];
+    return base64 ? { mimeType, data: base64 } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function measureImageDimensions(
+  imageUrl: string,
+  fallback: { width: number; height: number },
+): Promise<{ width: number; height: number }> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () =>
+      resolve({
+        width: img.naturalWidth || fallback.width,
+        height: img.naturalHeight || fallback.height,
+      });
+    img.onerror = () => resolve(fallback);
+    img.src = imageUrl;
+  });
 }
 
 export async function runPlateGeneration(params: {
@@ -219,26 +352,189 @@ export async function runPlateGeneration(params: {
       if (!json.images?.[0]) throw new Error('Local SD returned no image data.');
       imageUrl = `data:image/png;base64,${json.images[0]}`;
       palette = await extractPaletteFromImageUrl(imageUrl, 6);
-    } else if (draft.provider === 'openai-images') {
-      if (!providerConfig.apiKey.trim()) {
-        throw new Error('Missing OpenAI API key. Configure it in Providers & Guardrails.');
+    } else if (draft.provider === 'google-imagen') {
+      const serverStatus = await fetchServerProviderStatus();
+      const trimmedKey = providerConfig.apiKey.trim();
+      const useProxy = serverStatus.google && !trimmedKey;
+
+      if (!trimmedKey && !useProxy) {
+        throw new Error(
+          'Missing Google Gemini / Imagen API key. Save GEMINI_API_KEY or paste your key in Ledger & Guardrails.',
+        );
       }
-      const res = await fetch(providerConfig.endpointUrl, {
+
+      const model = providerConfig.model || 'gemini-2.5-flash-image';
+      const base = useProxy
+        ? '/api/google/v1beta'
+        : providerConfig.endpointUrl.replace(/\/$/, '') ||
+          'https://generativelanguage.googleapis.com/v1beta';
+
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (trimmedKey) headers['x-goog-api-key'] = trimmedKey;
+
+      const fullPrompt = draft.negativePrompt.trim()
+        ? `${compiledPrompt}. Strictly avoid: ${draft.negativePrompt.trim()}.`
+        : compiledPrompt;
+
+      if (model.startsWith('gemini-')) {
+        const parts: Array<
+          { text: string } | { inlineData: { mimeType: string; data: string } }
+        > = [];
+
+        // Attach up to 3 pinned Moodboard references for real visual conditioning!
+        const activeRefs = pinnedReferences.slice(0, 3);
+        if (activeRefs.length > 0) {
+          parts.push({
+            text:
+              'Use the attached visual reference study/studies for lighting mood, brushwork texture, and pigment harmony according to their listed weights. Generate a brand-new original fine-art image (do not copy literally):',
+          });
+          for (const ref of activeRefs) {
+            const inline = await imageUrlToInlineData(ref.imageUrl);
+            if (inline) {
+              parts.push({
+                text: `Reference "${ref.title}" (style influence ${ref.styleWeight}%, composition ${ref.compositionWeight}%, color harmony ${ref.colorWeight}%):`,
+              });
+              parts.push({ inlineData: inline });
+            }
+          }
+        }
+
+        parts.push({
+          text: `Generate a museum-grade artwork with aspect ratio ${draft.aspectRatio}. ${fullPrompt}`,
+        });
+
+        const generationConfig: Record<string, unknown> = {
+          responseModalities: ['TEXT', 'IMAGE'],
+        };
+        if (model.includes('2.5')) {
+          generationConfig.imageConfig = { aspectRatio: draft.aspectRatio };
+        }
+
+        const res = await fetch(
+          `${base}/models/${encodeURIComponent(model)}:generateContent`,
+          {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts }],
+              generationConfig,
+            }),
+          },
+        );
+
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`Google Gemini Image API error (${res.status}): ${text.slice(0, 220)}`);
+        }
+
+        const json = (await res.json()) as {
+          candidates?: Array<{
+            finishReason?: string;
+            content?: {
+              parts?: Array<{
+                text?: string;
+                inlineData?: { mimeType?: string; data?: string };
+                inline_data?: { mime_type?: string; data?: string };
+              }>;
+            };
+          }>;
+          promptFeedback?: { blockReason?: string };
+        };
+
+        if (json.promptFeedback?.blockReason) {
+          throw new Error(`Google safety filter blocked request: ${json.promptFeedback.blockReason}`);
+        }
+
+        const responseParts = json.candidates?.[0]?.content?.parts ?? [];
+        const imgPart = responseParts.find((p) => p.inlineData?.data || p.inline_data?.data);
+        const rawData = imgPart?.inlineData?.data ?? imgPart?.inline_data?.data;
+        const mime = imgPart?.inlineData?.mimeType ?? imgPart?.inline_data?.mime_type ?? 'image/png';
+
+        if (!rawData) {
+          const textNote = responseParts.map((p) => p.text).filter(Boolean).join(' ').slice(0, 180);
+          throw new Error(
+            textNote
+              ? `Gemini returned text instead of an image: "${textNote}"`
+              : `Gemini returned no image data (finishReason: ${json.candidates?.[0]?.finishReason ?? 'unknown'}).`,
+          );
+        }
+
+        imageUrl = `data:${mime};base64,${rawData}`;
+        const measured = await measureImageDimensions(imageUrl, dims);
+        width = measured.width;
+        height = measured.height;
+        palette = await extractPaletteFromImageUrl(imageUrl, 6);
+      } else {
+        // Imagen 4 / Imagen 3 :predict endpoint
+        const res = await fetch(
+          `${base}/models/${encodeURIComponent(model)}:predict`,
+          {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({
+              instances: [{ prompt: fullPrompt }],
+              parameters: {
+                sampleCount: 1,
+                aspectRatio: draft.aspectRatio,
+              },
+            }),
+          },
+        );
+
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`Google Imagen API error (${res.status}): ${text.slice(0, 220)}`);
+        }
+
+        const json = (await res.json()) as {
+          predictions?: Array<{ bytesBase64Encoded?: string; mimeType?: string }>;
+        };
+        const pred = json.predictions?.[0];
+        if (!pred?.bytesBase64Encoded) {
+          throw new Error('Google Imagen returned no image bytes.');
+        }
+
+        imageUrl = `data:${pred.mimeType ?? 'image/png'};base64,${pred.bytesBase64Encoded}`;
+        const measured = await measureImageDimensions(imageUrl, dims);
+        width = measured.width;
+        height = measured.height;
+        palette = await extractPaletteFromImageUrl(imageUrl, 6);
+      }
+    } else if (draft.provider === 'openai-images') {
+      const serverStatus = await fetchServerProviderStatus();
+      const trimmedKey = providerConfig.apiKey.trim();
+      const useProxy = serverStatus.openai && !trimmedKey;
+      if (!trimmedKey && !useProxy) {
+        throw new Error('Missing OpenAI API key. Configure it in Ledger & Guardrails.');
+      }
+      const endpoint = useProxy
+        ? '/api/openai/v1/images/generations'
+        : providerConfig.endpointUrl;
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (trimmedKey) headers.Authorization = `Bearer ${trimmedKey}`;
+
+      const model = providerConfig.model || 'gpt-image-1';
+      const payload: Record<string, unknown> = {
+        model,
+        prompt: compiledPrompt,
+        size: mapOpenAiSize(draft.aspectRatio),
+      };
+      if (model === 'dall-e-3') {
+        payload.response_format = 'b64_json';
+        payload.quality = draft.tier === 'masterpiece' ? 'hd' : 'standard';
+      } else {
+        payload.quality =
+          draft.tier === 'masterpiece' ? 'high' : draft.tier === 'balanced' ? 'medium' : 'low';
+      }
+
+      const res = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${providerConfig.apiKey.trim()}`,
-        },
-        body: JSON.stringify({
-          model: providerConfig.model || 'gpt-image-1',
-          prompt: compiledPrompt,
-          size: mapOpenAiSize(draft.aspectRatio),
-          quality: draft.tier === 'masterpiece' ? 'high' : draft.tier === 'balanced' ? 'medium' : 'low',
-        }),
+        headers,
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         const text = await res.text();
-        throw new Error(`OpenAI API error (${res.status}): ${text.slice(0, 160)}`);
+        throw new Error(`OpenAI API error (${res.status}): ${text.slice(0, 180)}`);
       }
       const json = (await res.json()) as { data?: Array<{ b64_json?: string; url?: string }> };
       const first = json.data?.[0];
@@ -249,51 +545,30 @@ export async function runPlateGeneration(params: {
       } else {
         throw new Error('OpenAI returned an empty image payload.');
       }
-      palette = await extractPaletteFromImageUrl(imageUrl, 6);
-    } else if (draft.provider === 'google-imagen') {
-      if (!providerConfig.apiKey.trim()) {
-        throw new Error('Missing Google Gemini / Imagen API key. Configure it in Providers & Guardrails.');
-      }
-      const model = providerConfig.model || 'imagen-3.0-generate-002';
-      const base = providerConfig.endpointUrl.replace(/\/$/, '');
-      const res = await fetch(
-        `${base}/models/${encodeURIComponent(model)}:predict?key=${encodeURIComponent(providerConfig.apiKey.trim())}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            instances: [{ prompt: compiledPrompt }],
-            parameters: {
-              sampleCount: 1,
-              aspectRatio: draft.aspectRatio,
-            },
-          }),
-        },
-      );
-      if (!res.ok) {
-        const text = await res.text();
-        throw new Error(`Google Imagen API error (${res.status}): ${text.slice(0, 160)}`);
-      }
-      const json = (await res.json()) as {
-        predictions?: Array<{ bytesBase64Encoded?: string; mimeType?: string }>;
-      };
-      const pred = json.predictions?.[0];
-      if (!pred?.bytesBase64Encoded) {
-        throw new Error('Google Imagen returned no image bytes.');
-      }
-      imageUrl = `data:${pred.mimeType ?? 'image/png'};base64,${pred.bytesBase64Encoded}`;
+      const measured = await measureImageDimensions(imageUrl, dims);
+      width = measured.width;
+      height = measured.height;
       palette = await extractPaletteFromImageUrl(imageUrl, 6);
     } else if (draft.provider === 'replicate-flux') {
-      if (!providerConfig.apiKey.trim()) {
-        throw new Error('Missing Replicate API token. Configure it in Providers & Guardrails.');
+      const serverStatus = await fetchServerProviderStatus();
+      const trimmedKey = providerConfig.apiKey.trim();
+      const useProxy = serverStatus.replicate || !providerConfig.endpointUrl.startsWith('http');
+      if (!trimmedKey && !serverStatus.replicate) {
+        throw new Error('Missing Replicate API token. Configure it in Ledger & Guardrails.');
       }
-      const res = await fetch(providerConfig.endpointUrl, {
+      const model = providerConfig.model || 'black-forest-labs/flux-1.1-pro';
+      const endpoint = useProxy
+        ? `/api/replicate/v1/models/${model}/predictions`
+        : `https://api.replicate.com/v1/models/${model}/predictions`;
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        Prefer: 'wait',
+      };
+      if (trimmedKey) headers.Authorization = `Bearer ${trimmedKey}`;
+
+      const res = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${providerConfig.apiKey.trim()}`,
-          Prefer: 'wait',
-        },
+        headers,
         body: JSON.stringify({
           input: {
             prompt: compiledPrompt,
@@ -304,12 +579,15 @@ export async function runPlateGeneration(params: {
       });
       if (!res.ok) {
         const text = await res.text();
-        throw new Error(`Replicate API error (${res.status}): ${text.slice(0, 160)}`);
+        throw new Error(`Replicate API error (${res.status}): ${text.slice(0, 180)}`);
       }
       const json = (await res.json()) as { output?: string | string[] };
       const outUrl = Array.isArray(json.output) ? json.output[0] : json.output;
       if (!outUrl) throw new Error('Replicate did not return an output URL.');
       imageUrl = outUrl;
+      const measured = await measureImageDimensions(imageUrl, dims);
+      width = measured.width;
+      height = measured.height;
       palette = await extractPaletteFromImageUrl(imageUrl, 6);
     }
 
@@ -363,7 +641,7 @@ export async function runPlateGeneration(params: {
           ? 'Zero-Paid Darkroom Engine · Offline Plate'
           : draft.provider === 'local-sd'
             ? 'Local SD Inference ($0.00)'
-            : `Live Cloud API (${draft.tier})`,
+            : `Live Cloud API (${providerConfig.model} · ${draft.tier})`,
     };
 
     return { ok: true, artwork, ledgerEntry };

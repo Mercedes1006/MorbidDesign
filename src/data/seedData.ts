@@ -41,7 +41,7 @@ export const DEFAULT_PROVIDER_CONFIGS: Record<ProviderId, ProviderConfig> = {
     enabled: true,
     apiKey: '',
     endpointUrl: 'https://generativelanguage.googleapis.com/v1beta',
-    model: 'imagen-3.0-generate-002',
+    model: 'gemini-2.5-flash-image',
   },
   'openai-images': {
     id: 'openai-images',

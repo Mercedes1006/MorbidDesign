@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Download,
@@ -21,7 +21,13 @@ import {
   getTodayUsageCount,
   getTotalSimulatedSavingsUsd,
 } from '../services/budgetGuard';
-import { PROVIDERS_CATALOG, testLocalSdConnection } from '../services/providers';
+import {
+  PROVIDERS_CATALOG,
+  fetchServerProviderStatus,
+  testGoogleConnection,
+  testLocalSdConnection,
+  type ServerProviderStatus,
+} from '../services/providers';
 
 interface LedgerChamberProps {
   usageSettings: UsageSettings;
@@ -47,6 +53,17 @@ export const LedgerChamber: React.FC<LedgerChamberProps> = ({
   const [unlockPhrase, setUnlockPhrase] = useState('');
   const [localTestStatus, setLocalTestStatus] = useState<string | null>(null);
   const [testingLocal, setTestingLocal] = useState(false);
+  const [googleTestStatus, setGoogleTestStatus] = useState<string | null>(null);
+  const [testingGoogle, setTestingGoogle] = useState(false);
+  const [serverStatus, setServerStatus] = useState<ServerProviderStatus>({
+    google: false,
+    openai: false,
+    replicate: false,
+  });
+
+  useEffect(() => {
+    void fetchServerProviderStatus().then(setServerStatus);
+  }, []);
 
   const todayCount = useMemo(() => getTodayUsageCount(usageLedger), [usageLedger]);
   const monthSpend = useMemo(() => getCurrentMonthSpendUsd(usageLedger), [usageLedger]);
@@ -88,6 +105,15 @@ export const LedgerChamber: React.FC<LedgerChamberProps> = ({
     setLocalTestStatus(res.message);
     onNotify(res.message, res.ok ? 'success' : 'error');
     setTestingLocal(false);
+  };
+
+  const handleTestGoogle = async () => {
+    setTestingGoogle(true);
+    const cfg = providerConfigs['google-imagen'];
+    const res = await testGoogleConnection(cfg.apiKey, cfg.endpointUrl);
+    setGoogleTestStatus(res.message);
+    onNotify(res.message, res.ok ? 'success' : 'error');
+    setTestingGoogle(false);
   };
 
   const quotaPct = Math.min(
@@ -289,6 +315,10 @@ export const LedgerChamber: React.FC<LedgerChamberProps> = ({
             {(Object.keys(PROVIDERS_CATALOG) as ProviderId[]).map((pid) => {
               const meta = PROVIDERS_CATALOG[pid];
               const cfg = providerConfigs[pid];
+              const hasServerKey =
+                (pid === 'google-imagen' && serverStatus.google) ||
+                (pid === 'openai-images' && serverStatus.openai) ||
+                (pid === 'replicate-flux' && serverStatus.replicate);
               return (
                 <div
                   key={pid}
@@ -301,9 +331,14 @@ export const LedgerChamber: React.FC<LedgerChamberProps> = ({
                 >
                   <div className="row-between">
                     <strong>{meta.name}</strong>
-                    <span className={`badge ${meta.isFree ? 'badge-verdigris' : 'badge-brass'}`}>
-                      {meta.isFree ? '$0.00 FREE' : 'PAID API'}
-                    </span>
+                    <div className="row" style={{ gap: 6 }}>
+                      {hasServerKey && (
+                        <span className="badge badge-verdigris">ENV KEY ACTIVE</span>
+                      )}
+                      <span className={`badge ${meta.isFree ? 'badge-verdigris' : 'badge-brass'}`}>
+                        {meta.isFree ? '$0.00 FREE' : 'PAID API'}
+                      </span>
+                    </div>
                   </div>
                   <p className="muted" style={{ fontSize: 12, margin: '4px 0 8px' }}>
                     {meta.description}
@@ -325,14 +360,30 @@ export const LedgerChamber: React.FC<LedgerChamberProps> = ({
                     </div>
                     {meta.requiresKey ? (
                       <div className="field">
-                        <label className="field-label">API Key (Stored Locally)</label>
-                        <input
-                          type="password"
-                          className="input font-mono"
-                          placeholder="Paste local API key…"
-                          value={cfg.apiKey}
-                          onChange={(e) => onUpdateProviderConfig(pid, { apiKey: e.target.value })}
-                        />
+                        <label className="field-label">
+                          {hasServerKey ? 'API Key (Optional Override)' : 'API Key (Stored Locally)'}
+                        </label>
+                        <div className="row">
+                          <input
+                            type="password"
+                            className="input font-mono"
+                            placeholder={
+                              hasServerKey ? 'Using secure server key…' : 'Paste local API key…'
+                            }
+                            value={cfg.apiKey}
+                            onChange={(e) => onUpdateProviderConfig(pid, { apiKey: e.target.value })}
+                          />
+                          {pid === 'google-imagen' && (
+                            <button
+                              id="test-google-btn"
+                              className="btn btn-xs"
+                              disabled={testingGoogle}
+                              onClick={() => void handleTestGoogle()}
+                            >
+                              <Plug size={12} /> {testingGoogle ? '…' : 'Test'}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ) : pid === 'local-sd' ? (
                       <div className="field">
@@ -363,6 +414,11 @@ export const LedgerChamber: React.FC<LedgerChamberProps> = ({
                       </div>
                     )}
                   </div>
+                  {pid === 'google-imagen' && googleTestStatus && (
+                    <div className="font-mono secondary" style={{ fontSize: 11, marginTop: 6 }}>
+                      {googleTestStatus}
+                    </div>
+                  )}
                   {pid === 'local-sd' && localTestStatus && (
                     <div className="font-mono muted" style={{ fontSize: 11, marginTop: 6 }}>
                       {localTestStatus}
