@@ -1,4 +1,4 @@
-const CACHE_NAME = 'morbid-atelier-v3-shell-1';
+const CACHE_NAME = 'morbid-atelier-v3-shell-2';
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -6,6 +6,10 @@ const PRECACHE_URLS = [
   './favicon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
+  './demo-artworks/horror-corridor.jpg',
+  './demo-artworks/horror-ossuary.jpg',
+  './demo-artworks/horror-folk-shrine.jpg',
+  './demo-artworks/horror-wax-doll.jpg',
   './demo-artworks/moth-reliquary.jpg',
   './demo-artworks/anatomical-botanical.jpg',
   './demo-artworks/cathedral-nocturne.jpg',

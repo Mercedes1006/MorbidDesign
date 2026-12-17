@@ -16,6 +16,8 @@ import {
   DEFAULT_PROVIDER_CONFIGS,
   DEFAULT_UI_PREFERENCES,
   DEFAULT_USAGE_SETTINGS,
+  HORROR_SEED_ARTWORKS,
+  SEED_SERIES,
   createInitialSeedState,
 } from '../data/seedData';
 
@@ -24,6 +26,31 @@ const DB_VERSION = 1;
 const STORE_NAME = 'atelier_store';
 const STATE_KEY = 'grand_atelier_state_v3';
 const LOCAL_FALLBACK_KEY = 'morbid_atelier_fallback_v3';
+const HORROR_PACK_FLAG = 'morbid_atelier_horror_pack_v1';
+
+function mergeHorrorPackOnce(state: AtelierState): AtelierState {
+  try {
+    if (localStorage.getItem(HORROR_PACK_FLAG)) return state;
+    localStorage.setItem(HORROR_PACK_FLAG, '1');
+  } catch {
+    // ignore storage errors
+  }
+  const existingArtIds = new Set(state.artworks.map((a) => a.id));
+  const missingHorror = HORROR_SEED_ARTWORKS.filter((a) => !existingArtIds.has(a.id));
+  const existingSeriesIds = new Set(state.series.map((s) => s.id));
+  const dreadSeries = SEED_SERIES.find((s) => s.id === 'series-dread');
+  const nextSeries =
+    dreadSeries && !existingSeriesIds.has(dreadSeries.id)
+      ? [dreadSeries, ...state.series]
+      : state.series;
+
+  if (missingHorror.length === 0 && nextSeries === state.series) return state;
+  return {
+    ...state,
+    artworks: [...missingHorror, ...state.artworks],
+    series: nextSeries,
+  };
+}
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -54,13 +81,13 @@ export async function loadAtelierState(): Promise<AtelierState> {
     });
     db.close();
     if (stored && stored.usageSettings) {
-      return hydrateMissingFields(stored);
+      return mergeHorrorPackOnce(hydrateMissingFields(stored));
     }
   } catch {
     try {
       const raw = localStorage.getItem(LOCAL_FALLBACK_KEY);
       if (raw) {
-        return hydrateMissingFields(JSON.parse(raw) as Partial<AtelierState>);
+        return mergeHorrorPackOnce(hydrateMissingFields(JSON.parse(raw) as Partial<AtelierState>));
       }
     } catch {
       // Fall through to seed state

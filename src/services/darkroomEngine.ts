@@ -41,17 +41,21 @@ export function getDimensionsForAspect(
   };
 }
 
-type MotifKind = 'moth' | 'botanical' | 'astrolabe' | 'cloister';
+type MotifKind = 'corridor' | 'eclipse' | 'moth' | 'botanical' | 'astrolabe' | 'cloister';
 
 function detectMotif(prompt: string, rand: () => number): MotifKind {
   const lower = prompt.toLowerCase();
+  if (/sanatorium|hallway|corridor|doorway|silhouette|liminal|vhs|flashlight|bed|stairs|hospital|asylum|doll|mirror/.test(lower))
+    return 'corridor';
+  if (/eclipse|beksinski|ossuary|ribcage|spire|dread|abyss|catacomb|shroud|nightmare|horror|crimson/.test(lower))
+    return 'eclipse';
   if (/moth|butterfly|wing|insect|entomolog|acherontia/.test(lower)) return 'moth';
   if (/cloister|abbey|cathedral|arch|nave|ruin|chapel|stone/.test(lower)) return 'cloister';
-  if (/astrolabe|skull|cranium|hourglass|vanitas|moon|celestial|eclipse/.test(lower))
+  if (/astrolabe|skull|cranium|hourglass|vanitas|moon|celestial/.test(lower))
     return 'astrolabe';
   if (/heart|nightshade|hellebore|rose|botanical|root|vine|herbarium|flower/.test(lower))
     return 'botanical';
-  const motifs: MotifKind[] = ['moth', 'botanical', 'astrolabe', 'cloister'];
+  const motifs: MotifKind[] = ['corridor', 'eclipse', 'cloister', 'astrolabe'];
   return motifs[Math.floor(rand() * motifs.length)];
 }
 
@@ -86,16 +90,16 @@ export function renderDarkroomPlate(options: {
   const isEngraving = /copperplate|engraving|parchment|herbarium|vellum|etching|woodcut/.test(
     lower,
   );
-  const isMoonlit = /moon|silver|pewter|cloister|slate|mist/.test(lower);
-  const isOxblood = /oxblood|crimson|blood|heart|rose|damask|madder/.test(lower);
-  const isVerdigris = /verdigris|luna|moss|nightshade|bronze|patina/.test(lower);
+  const isMoonlit = /moon|silver|pewter|cloister|slate|mist|flashlight|35mm|vhs|sanatorium/.test(lower);
+  const isOxblood = /oxblood|crimson|blood|heart|rose|damask|madder|eclipse|dread|nightmare/.test(lower);
+  const isVerdigris = /verdigris|luna|moss|nightshade|bronze|patina|mold|sickly/.test(lower);
 
-  // Derive cohesive dark-art pigment set
-  let bgDeep = isEngraving ? '#1d1813' : isMoonlit ? '#101418' : '#0f0c0a';
-  let bgMid = isEngraving ? '#4c3e2d' : isMoonlit ? '#263038' : '#261e17';
-  let accentPrimary = isOxblood ? '#8d2d2e' : isMoonlit ? '#9aa9b4' : '#c6a267';
-  let accentSecondary = isVerdigris ? '#6d9179' : isOxblood ? '#c69e63' : '#7b5b37';
-  let inkLight = isEngraving ? '#dfd1b6' : '#e6dcc8';
+  // Derive cohesive dark-art / horror pigment set
+  let bgDeep = isEngraving ? '#161311' : isMoonlit ? '#070a0b' : '#070607';
+  let bgMid = isEngraving ? '#3d3328' : isMoonlit ? '#192222' : '#1b1114';
+  let accentPrimary = isOxblood ? '#b52230' : isMoonlit ? '#93a69e' : '#b89b72';
+  let accentSecondary = isVerdigris ? '#4a6b5b' : isOxblood ? '#752028' : '#59636b';
+  let inkLight = isEngraving ? '#dfd4c0' : '#e5e7eb';
 
   if (referencePalette && referencePalette.length >= 3) {
     const sortedByLum = [...referencePalette].sort((a, b) => {
@@ -111,12 +115,12 @@ export function renderDarkroomPlate(options: {
   }
 
   // 1. Chiaroscuro ground
-  const cx = width * (0.42 + rand() * 0.16);
-  const cy = height * (0.36 + rand() * 0.18);
+  const cx = width * (0.44 + rand() * 0.12);
+  const cy = height * (0.36 + rand() * 0.16);
   const grad = ctx.createRadialGradient(cx, cy, width * 0.04, width * 0.5, height * 0.5, Math.max(width, height) * 0.78);
   grad.addColorStop(0, bgMid);
-  grad.addColorStop(0.58, bgDeep);
-  grad.addColorStop(1, '#080706');
+  grad.addColorStop(0.55, bgDeep);
+  grad.addColorStop(1, '#020203');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
@@ -130,9 +134,9 @@ export function renderDarkroomPlate(options: {
       height * 0.5,
       Math.max(width, height) * 0.62,
     );
-    pGrad.addColorStop(0, 'rgba(138, 114, 82, 0.42)');
-    pGrad.addColorStop(0.75, 'rgba(72, 56, 39, 0.25)');
-    pGrad.addColorStop(1, 'rgba(12, 9, 7, 0.78)');
+    pGrad.addColorStop(0, 'rgba(138, 114, 82, 0.36)');
+    pGrad.addColorStop(0.75, 'rgba(64, 50, 36, 0.22)');
+    pGrad.addColorStop(1, 'rgba(8, 6, 5, 0.82)');
     ctx.fillStyle = pGrad;
     ctx.fillRect(0, 0, width, height);
   }
@@ -141,8 +145,8 @@ export function renderDarkroomPlate(options: {
   ctx.save();
   const beamGrad = ctx.createLinearGradient(width * 0.12, 0, width * 0.85, height * 0.9);
   const rgbLight = hexToRgb(inkLight);
-  beamGrad.addColorStop(0, `rgba(${rgbLight.r},${rgbLight.g},${rgbLight.b},0.14)`);
-  beamGrad.addColorStop(0.45, `rgba(${rgbLight.r},${rgbLight.g},${rgbLight.b},0.03)`);
+  beamGrad.addColorStop(0, `rgba(${rgbLight.r},${rgbLight.g},${rgbLight.b},0.12)`);
+  beamGrad.addColorStop(0.45, `rgba(${rgbLight.r},${rgbLight.g},${rgbLight.b},0.025)`);
   beamGrad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = beamGrad;
   ctx.beginPath();
@@ -156,7 +160,7 @@ export function renderDarkroomPlate(options: {
 
   // 3. Fine burin cross-hatching or aged craquelure texture
   ctx.save();
-  ctx.strokeStyle = isEngraving ? 'rgba(20, 15, 11, 0.22)' : 'rgba(225, 210, 185, 0.045)';
+  ctx.strokeStyle = isEngraving ? 'rgba(20, 15, 11, 0.22)' : 'rgba(225, 220, 215, 0.045)';
   ctx.lineWidth = 0.75;
   const hatchSpacing = tier === 'masterpiece' ? 7 : tier === 'balanced' ? 10 : 14;
   if (isEngraving) {
@@ -168,8 +172,7 @@ export function renderDarkroomPlate(options: {
       ctx.stroke();
     }
   } else {
-    // Organic oil craquelure filaments
-    const cracks = tier === 'masterpiece' ? 46 : 26;
+    const cracks = tier === 'masterpiece' ? 52 : 30;
     for (let i = 0; i < cracks; i++) {
       let x = rand() * width;
       let y = rand() * height;
@@ -192,7 +195,11 @@ export function renderDarkroomPlate(options: {
   const unit = Math.min(width, height);
 
   ctx.save();
-  if (motif === 'moth') {
+  if (motif === 'corridor') {
+    drawHorrorCorridor(ctx, width, height, accentPrimary, accentSecondary, inkLight, rand);
+  } else if (motif === 'eclipse') {
+    drawBloodEclipseOssuary(ctx, width, height, accentPrimary, accentSecondary, inkLight, rand);
+  } else if (motif === 'moth') {
     drawMothReliquary(ctx, centerX, centerY, unit, accentPrimary, accentSecondary, inkLight, rand);
   } else if (motif === 'botanical') {
     drawBotanicalSpecimen(ctx, centerX, centerY, unit, accentPrimary, accentSecondary, inkLight, rand);
@@ -203,57 +210,65 @@ export function renderDarkroomPlate(options: {
   }
   ctx.restore();
 
-  // 5. Floating archival dust / golden spores
+  // 4b. Analog VHS scanlines if requested
+  if (/vhs|analog|camcorder|footage|security/.test(lower)) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+    for (let y = 0; y < height; y += 4) {
+      ctx.fillRect(0, y, width, 1.5);
+    }
+    ctx.restore();
+  }
+
+  // 5. Floating archival dust / soot ash
   ctx.save();
   const rgbAccent = hexToRgb(accentPrimary);
-  for (let i = 0; i < 65; i++) {
+  for (let i = 0; i < 85; i++) {
     const px = rand() * width;
     const py = rand() * height;
-    const pr = 0.6 + rand() * 2.1;
-    ctx.fillStyle = `rgba(${rgbAccent.r}, ${rgbAccent.g}, ${rgbAccent.b}, ${0.08 + rand() * 0.25})`;
+    const pr = 0.6 + rand() * 2.2;
+    ctx.fillStyle = `rgba(${rgbAccent.r}, ${rgbAccent.g}, ${rgbAccent.b}, ${0.07 + rand() * 0.24})`;
     ctx.beginPath();
     ctx.arc(px, py, pr, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
 
-  // 6. Museum folio hairline border & corner registration marks
+  // 6. Museum folio hairline border & registration marks
   const margin = Math.round(unit * 0.055);
   ctx.save();
-  ctx.strokeStyle = `rgba(${rgbLight.r}, ${rgbLight.g}, ${rgbLight.b}, 0.24)`;
+  ctx.strokeStyle = `rgba(${rgbLight.r}, ${rgbLight.g}, ${rgbLight.b}, 0.2)`;
   ctx.lineWidth = 1;
   ctx.strokeRect(margin, margin, width - margin * 2, height - margin * 2);
-  ctx.strokeStyle = `rgba(${rgbAccent.r}, ${rgbAccent.g}, ${rgbAccent.b}, 0.18)`;
+  ctx.strokeStyle = `rgba(${rgbAccent.r}, ${rgbAccent.g}, ${rgbAccent.b}, 0.22)`;
   ctx.strokeRect(margin + 6, margin + 6, width - (margin + 6) * 2, height - (margin + 6) * 2);
 
-  // Subtle plate number & seed engraving in bottom margin
-  ctx.fillStyle = `rgba(${rgbLight.r}, ${rgbLight.g}, ${rgbLight.b}, 0.35)`;
+  ctx.fillStyle = `rgba(${rgbLight.r}, ${rgbLight.g}, ${rgbLight.b}, 0.34)`;
   ctx.font = `${Math.max(10, Math.round(unit * 0.015))}px "JetBrains Mono", monospace`;
   ctx.textAlign = 'center';
   ctx.fillText(
-    `ATELIER PLATE · SEED ${seed} · ${tier.toUpperCase()}`,
+    `WARD IV CASE PLATE · SEED ${seed} · ${tier.toUpperCase()}`,
     width / 2,
     height - margin * 0.4,
   );
   ctx.restore();
 
-  // 7. Deep vignette
+  // 7. Heavy claustrophobic dread vignette
   const vig = ctx.createRadialGradient(
     width * 0.5,
     height * 0.5,
-    unit * 0.28,
+    unit * 0.22,
     width * 0.5,
     height * 0.5,
-    Math.max(width, height) * 0.72,
+    Math.max(width, height) * 0.7,
   );
   vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(4,3,2,0.72)');
+  vig.addColorStop(1, 'rgba(2,2,3,0.86)');
   ctx.fillStyle = vig;
   ctx.fillRect(0, 0, width, height);
 
-  // Build palette summary directly from chosen pigments
-  const rawHexes = [bgDeep, bgMid, accentPrimary, accentSecondary, inkLight, '#1b1613'];
-  const percentages = [36, 22, 16, 12, 9, 5];
+  const rawHexes = [bgDeep, bgMid, accentPrimary, accentSecondary, inkLight, '#141214'];
+  const percentages = [40, 22, 15, 11, 8, 4];
   const palette: PaletteSwatch[] = rawHexes.map((hex, i) => {
     const c = hexToRgb(hex);
     return {
@@ -269,6 +284,169 @@ export function renderDarkroomPlate(options: {
     height,
     palette,
   };
+}
+
+function drawHorrorCorridor(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  accent: string,
+  secondary: string,
+  light: string,
+  rand: () => number,
+) {
+  ctx.save();
+  const cx = width * 0.5;
+  const cy = height * 0.5;
+
+  // Perspective corridor walls & ceiling
+  const doorW = width * 0.22;
+  const doorH = height * 0.3;
+  const dx = cx - doorW / 2;
+  const dy = cy - doorH / 2 - height * 0.02;
+
+  // Dying sickly bulb halo inside distant doorway
+  const bulbGlow = ctx.createRadialGradient(cx, dy + doorH * 0.2, 3, cx, dy + doorH * 0.4, width * 0.34);
+  bulbGlow.addColorStop(0, 'rgba(232, 194, 118, 0.82)');
+  bulbGlow.addColorStop(0.28, 'rgba(145, 112, 62, 0.34)');
+  bulbGlow.addColorStop(0.65, 'rgba(32, 38, 34, 0.14)');
+  bulbGlow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = bulbGlow;
+  ctx.fillRect(0, 0, width, height);
+
+  // Receding doorframe boxes
+  for (let i = 0; i < 6; i++) {
+    const t = i / 5;
+    const w = width * (0.94 - t * 0.72);
+    const h = height * (0.92 - t * 0.62);
+    const x = cx - w / 2;
+    const y = cy - h / 2 - t * height * 0.02;
+    ctx.strokeStyle = i >= 4 ? light : secondary;
+    ctx.globalAlpha = 0.15 + t * 0.35;
+    ctx.lineWidth = 2.2 - t * 1.1;
+    ctx.strokeRect(x, y, w, h);
+  }
+
+  // Corner perspective lines
+  ctx.globalAlpha = 0.22;
+  ctx.strokeStyle = secondary;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(dx, dy);
+  ctx.moveTo(width, 0); ctx.lineTo(dx + doorW, dy);
+  ctx.moveTo(0, height); ctx.lineTo(dx, dy + doorH);
+  ctx.moveTo(width, height); ctx.lineTo(dx + doorW, dy + doorH);
+  ctx.stroke();
+
+  // Lit inner doorway rectangle
+  ctx.globalAlpha = 0.7;
+  const doorGrad = ctx.createLinearGradient(cx, dy, cx, dy + doorH);
+  doorGrad.addColorStop(0, 'rgba(225, 182, 104, 0.72)');
+  doorGrad.addColorStop(0.55, 'rgba(104, 84, 52, 0.38)');
+  doorGrad.addColorStop(1, 'rgba(18, 16, 14, 0.85)');
+  ctx.fillStyle = doorGrad;
+  ctx.fillRect(dx, dy, doorW, doorH);
+
+  // Tall, impossibly thin shadowed doorway silhouette
+  ctx.globalAlpha = 0.96;
+  ctx.fillStyle = '#030304';
+  const figX = cx + (rand() - 0.5) * doorW * 0.14;
+  const headY = dy + doorH * 0.33;
+  const headR = doorW * 0.09;
+  ctx.beginPath();
+  ctx.ellipse(figX, headY, headR * 0.82, headR * 1.12, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Elongated gaunt torso & long arms
+  ctx.beginPath();
+  ctx.moveTo(figX - headR * 1.9, headY + headR * 1.5);
+  ctx.lineTo(figX + headR * 1.9, headY + headR * 1.5);
+  ctx.lineTo(figX + headR * 1.2, dy + doorH * 0.68);
+  ctx.lineTo(figX + headR * 1.35, dy + doorH);
+  ctx.lineTo(figX + headR * 0.25, dy + doorH);
+  ctx.lineTo(figX, dy + doorH * 0.74);
+  ctx.lineTo(figX - headR * 0.25, dy + doorH);
+  ctx.lineTo(figX - headR * 1.35, dy + doorH);
+  ctx.lineTo(figX - headR * 1.2, dy + doorH * 0.68);
+  ctx.closePath();
+  ctx.fill();
+
+  // Faint crimson pinprick reflection in puddle below
+  ctx.globalAlpha = 0.35;
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.ellipse(cx, height * 0.76, width * 0.18, height * 0.035, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawBloodEclipseOssuary(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  accent: string,
+  secondary: string,
+  light: string,
+  rand: () => number,
+) {
+  ctx.save();
+  const cx = width * 0.5;
+  const sunY = height * 0.28;
+  const sunR = Math.min(width, height) * 0.17;
+
+  // Bruised crimson eclipse corona
+  const corona = ctx.createRadialGradient(cx, sunY, sunR * 0.85, cx, sunY, sunR * 2.6);
+  corona.addColorStop(0, 'rgba(218, 38, 56, 0.75)');
+  corona.addColorStop(0.35, 'rgba(138, 22, 34, 0.35)');
+  corona.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = corona;
+  ctx.fillRect(0, 0, width, height);
+
+  // Black eclipsed sun disc
+  ctx.fillStyle = '#040304';
+  ctx.beginPath();
+  ctx.arc(cx, sunY, sunR, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Towering Beksiński ribcage ossuary monolith
+  const baseY = height * 0.88;
+  const spireTop = height * 0.24;
+  ctx.fillStyle = '#120f0f';
+  ctx.beginPath();
+  ctx.moveTo(cx - width * 0.26, baseY);
+  ctx.quadraticCurveTo(cx - width * 0.14, height * 0.55, cx - width * 0.05, spireTop);
+  ctx.lineTo(cx + width * 0.06, spireTop + height * 0.03);
+  ctx.quadraticCurveTo(cx + width * 0.14, height * 0.56, cx + width * 0.27, baseY);
+  ctx.closePath();
+  ctx.fill();
+
+  // Skeletal ribcage arches carved up the monolith
+  ctx.strokeStyle = light;
+  for (let i = 0; i < 14; i++) {
+    const t = i / 13;
+    const y = spireTop + 30 + t * (baseY - spireTop - 60);
+    const halfW = width * (0.04 + t * 0.17);
+    ctx.globalAlpha = 0.2 + (1 - t) * 0.35;
+    ctx.lineWidth = 1.4 + t * 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - halfW, y + 10);
+    ctx.quadraticCurveTo(cx, y - 14 - rand() * 8, cx + halfW, y + 10);
+    ctx.stroke();
+  }
+
+  // Ash wasteland horizon
+  ctx.globalAlpha = 0.6;
+  ctx.strokeStyle = secondary;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, baseY);
+  ctx.lineTo(width, baseY);
+  ctx.stroke();
+
+  ctx.restore();
 }
 
 function drawMothReliquary(

@@ -19,6 +19,7 @@ import {
   ScrollText,
   ShieldCheck,
   ShieldOff,
+  Skull,
   Sliders,
   Sparkles,
   Sun,
@@ -56,6 +57,7 @@ import { compileStudioPrompt } from './utils/promptCompiler';
 import { getTodayUsageCount } from './services/budgetGuard';
 import { runPlateGeneration } from './services/providers';
 import { HomeChamber } from './components/HomeChamber';
+import { NightmareBuilder } from './components/NightmareBuilder';
 import { StudioChamber } from './components/StudioChamber';
 import { PromptLabChamber } from './components/PromptLabChamber';
 import { GalleryChamber } from './components/GalleryChamber';
@@ -90,9 +92,17 @@ const CHAMBERS: Array<{
     id: 'home',
     section: 'Start',
     label: 'Atelier Guide',
-    subtitle: 'Quickstart pathways, visual recipe examples & darkroom overview',
+    subtitle: 'Horror case recipes, quickstart pathways & darkroom overview',
     shortcut: '0',
     icon: Compass,
+  },
+  {
+    id: 'nightmare',
+    section: 'Start',
+    label: 'Nightmare Builder',
+    subtitle: 'Click-to-mix entities, haunted places, dread twists & instant manifest',
+    shortcut: 'N',
+    icon: Skull,
   },
   {
     id: 'studio',
@@ -272,51 +282,64 @@ export function App() {
     [state.artworks, lightboxArtworkId],
   );
 
-  const handleGenerateSingle = useCallback(async () => {
-    if (isGenerating) return;
-    setIsGenerating(true);
-    try {
-      const outcome = await runPlateGeneration({
-        draft,
-        pinnedReferences,
-        providerConfig: state.providerConfigs[draft.provider],
-        usageSettings: state.usageSettings,
-        usageLedger: state.usageLedger,
-      });
+  const handleGenerateSingle = useCallback(
+    async (overrideDraft?: StudioDraft) => {
+      if (isGenerating) return;
+      const activeDraft = overrideDraft ?? draft;
+      if (overrideDraft) setDraft(overrideDraft);
+      setIsGenerating(true);
+      try {
+        const outcome = await runPlateGeneration({
+          draft: activeDraft,
+          pinnedReferences,
+          providerConfig: state.providerConfigs[activeDraft.provider],
+          usageSettings: state.usageSettings,
+          usageLedger: state.usageLedger,
+        });
 
-      setState((prev) => {
-        const nextLedger = [outcome.ledgerEntry, ...prev.usageLedger];
-        if (!outcome.ok || !outcome.artwork) {
-          return { ...prev, usageLedger: nextLedger };
-        }
-        const art = outcome.artwork;
-        const nextSeries = art.seriesId
-          ? prev.series.map((s) =>
-              s.id === art.seriesId
-                ? { ...s, artworkIds: [art.id, ...s.artworkIds], updatedAt: art.createdAt }
-                : s,
-            )
-          : prev.series;
-        return {
-          ...prev,
-          artworks: [art, ...prev.artworks],
-          usageLedger: nextLedger,
-          series: nextSeries,
-        };
-      });
+        setState((prev) => {
+          const nextLedger = [outcome.ledgerEntry, ...prev.usageLedger];
+          if (!outcome.ok || !outcome.artwork) {
+            return { ...prev, usageLedger: nextLedger };
+          }
+          const art = outcome.artwork;
+          const nextSeries = art.seriesId
+            ? prev.series.map((s) =>
+                s.id === art.seriesId
+                  ? { ...s, artworkIds: [art.id, ...s.artworkIds], updatedAt: art.createdAt }
+                  : s,
+              )
+            : prev.series;
+          return {
+            ...prev,
+            artworks: [art, ...prev.artworks],
+            usageLedger: nextLedger,
+            series: nextSeries,
+          };
+        });
 
-      if (outcome.ok && outcome.artwork) {
-        if (!draft.seedLocked) {
-          setDraft((d) => ({ ...d, seed: outcome.artwork!.seed }));
+        if (outcome.ok && outcome.artwork) {
+          if (!activeDraft.seedLocked) {
+            setDraft((d) => ({ ...d, seed: outcome.artwork!.seed }));
+          }
+          notify(`Manifested "${outcome.artwork.title}" (Seed ${outcome.artwork.seed}).`, 'success');
+        } else {
+          notify(outcome.error ?? 'Generation intercepted by guardrails.', 'error');
         }
-        notify(`Developed "${outcome.artwork.title}" (Seed ${outcome.artwork.seed}).`, 'success');
-      } else {
-        notify(outcome.error ?? 'Generation intercepted by guardrails.', 'error');
+      } finally {
+        setIsGenerating(false);
       }
-    } finally {
-      setIsGenerating(false);
-    }
-  }, [isGenerating, draft, pinnedReferences, state.providerConfigs, state.usageSettings, state.usageLedger, notify]);
+    },
+    [
+      isGenerating,
+      draft,
+      pinnedReferences,
+      state.providerConfigs,
+      state.usageSettings,
+      state.usageLedger,
+      notify,
+    ],
+  );
 
   const handleGenerateBatch = useCallback(
     async (variants: Array<{ label: string; draft: StudioDraft }>) => {
@@ -417,6 +440,8 @@ export function App() {
       if (e.key === '?') {
         e.preventDefault();
         setShowShortcuts((v) => !v);
+      } else if (e.key.toLowerCase() === 'n') {
+        setActiveChamber('nightmare');
       } else if (e.key.toLowerCase() === 'l') {
         setActiveChamber('ledger');
       } else if (e.key >= '0' && e.key <= '9') {
@@ -866,6 +891,19 @@ export function App() {
               onLoadExampleIntoStudio={(art) => handleLoadArtworkIntoStudio(art, true)}
               onInspectArtwork={(art) => setLightboxArtworkId(art.id)}
               onOpenCommandPalette={() => setShowCommandPalette(true)}
+            />
+          )}
+
+          {activeChamber === 'nightmare' && (
+            <NightmareBuilder
+              draft={draft}
+              latestArtwork={state.artworks[0] ?? null}
+              isGenerating={isGenerating}
+              onApplyDraft={setDraft}
+              onManifestDraftNow={(nextDraft) => handleGenerateSingle(nextDraft)}
+              onGoToStudio={() => setActiveChamber('studio')}
+              onInspectArtwork={(art) => setLightboxArtworkId(art.id)}
+              onNotify={notify}
             />
           )}
 
