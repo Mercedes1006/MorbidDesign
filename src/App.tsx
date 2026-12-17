@@ -4,6 +4,7 @@ import {
   BarChart3,
   BookMarked,
   Command,
+  Download,
   Flame,
   FolderKanban,
   HelpCircle,
@@ -179,8 +180,31 @@ export function App() {
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [installPrompt, setInstallPrompt] = useState<{
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  } | null>(null);
 
   const saveTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(
+        e as unknown as {
+          prompt: () => Promise<void>;
+          userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+        },
+      );
+    };
+    const onInstalled = () => setInstallPrompt(null);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
 
   const notify = useCallback(
     (message: string, tone: 'info' | 'success' | 'error' = 'info') => {
@@ -761,10 +785,27 @@ export function App() {
               {todayCount}/{state.usageSettings.dailyRequestLimit} today
             </span>
 
+            {installPrompt && (
+              <button
+                className="btn btn-primary btn-xs"
+                onClick={async () => {
+                  await installPrompt.prompt();
+                  const choice = await installPrompt.userChoice;
+                  if (choice.outcome === 'accepted') {
+                    notify('The Morbid Atelier installed to your desktop.', 'success');
+                  }
+                  setInstallPrompt(null);
+                }}
+                title="Install The Morbid Atelier as a standalone desktop app"
+              >
+                <Download size={12} /> Install App
+              </button>
+            )}
+
             <button
               className="btn btn-xs"
               onClick={cycleTheme}
-              title="Cycle Obsidian Darkroom / Oxblood Study / Archival Vellum theme"
+              title="Cycle Noir Silver / Crimson Noir / Alabaster theme"
             >
               {state.uiPreferences.theme === 'vellum' ? <Sun size={13} /> : <Moon size={13} />}
               {THEME_LABELS[state.uiPreferences.theme]}
