@@ -6,6 +6,7 @@ import {
   Command,
   Compass,
   Download,
+  Film,
   Flame,
   FolderKanban,
   HelpCircle,
@@ -24,6 +25,8 @@ import {
   Sparkles,
   Sun,
   Unlock,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type {
   Artwork,
@@ -54,10 +57,12 @@ import {
   type BackupParseResult,
 } from './db/atelierDb';
 import { compileStudioPrompt } from './utils/promptCompiler';
+import { dreadAudio } from './utils/dreadAudio';
 import { getTodayUsageCount } from './services/budgetGuard';
 import { runPlateGeneration } from './services/providers';
 import { HomeChamber } from './components/HomeChamber';
 import { NightmareBuilder } from './components/NightmareBuilder';
+import { HorrorDarkroomLab } from './components/HorrorDarkroomLab';
 import { StudioChamber } from './components/StudioChamber';
 import { PromptLabChamber } from './components/PromptLabChamber';
 import { GalleryChamber } from './components/GalleryChamber';
@@ -103,6 +108,14 @@ const CHAMBERS: Array<{
     subtitle: 'Click-to-mix entities, haunted places, dread twists & instant manifest',
     shortcut: 'N',
     icon: Skull,
+  },
+  {
+    id: 'darkroom-lab',
+    section: 'Creation',
+    label: 'Horror Darkroom',
+    subtitle: 'Cursed VHS glitches, RGB split, arterial blood-bath & REC burn-in',
+    shortcut: 'D',
+    icon: Film,
   },
   {
     id: 'studio',
@@ -199,6 +212,7 @@ export function App() {
   const [comparePair, setComparePair] = useState<[Artwork, Artwork] | null>(null);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showShortcuts, setShowShortcuts] = useState(false);
+  const [dreadAudioOn, setDreadAudioOn] = useState(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [installPrompt, setInstallPrompt] = useState<{
     prompt: () => Promise<void>;
@@ -206,6 +220,8 @@ export function App() {
   } | null>(null);
 
   const saveTimerRef = useRef<number | null>(null);
+
+  useEffect(() => () => dreadAudio.stop(), []);
 
   useEffect(() => {
     const onBeforeInstall = (e: Event) => {
@@ -442,6 +458,8 @@ export function App() {
         setShowShortcuts((v) => !v);
       } else if (e.key.toLowerCase() === 'n') {
         setActiveChamber('nightmare');
+      } else if (e.key.toLowerCase() === 'd') {
+        setActiveChamber('darkroom-lab');
       } else if (e.key.toLowerCase() === 'l') {
         setActiveChamber('ledger');
       } else if (e.key >= '0' && e.key <= '9') {
@@ -850,6 +868,25 @@ export function App() {
             )}
 
             <button
+              id="dread-audio-toggle"
+              className={`btn btn-xs ${dreadAudioOn ? 'btn-crimson' : ''}`}
+              onClick={() => {
+                const playing = dreadAudio.toggle();
+                setDreadAudioOn(playing);
+                notify(
+                  playing
+                    ? 'Subterranean Dread Drone active.'
+                    : 'Ambient Dread Drone muted.',
+                  'info',
+                );
+              }}
+              title="Toggle synthesized subterranean darkroom ambient dread drone"
+            >
+              {dreadAudioOn ? <Volume2 size={13} /> : <VolumeX size={13} />}
+              {dreadAudioOn ? 'Dread Audio' : 'Muted'}
+            </button>
+
+            <button
               className="btn btn-xs"
               onClick={cycleTheme}
               title="Cycle Noir Silver / Crimson Noir / Alabaster theme"
@@ -903,6 +940,65 @@ export function App() {
               onManifestDraftNow={(nextDraft) => handleGenerateSingle(nextDraft)}
               onGoToStudio={() => setActiveChamber('studio')}
               onInspectArtwork={(art) => setLightboxArtworkId(art.id)}
+              onNotify={notify}
+            />
+          )}
+
+          {activeChamber === 'darkroom-lab' && (
+            <HorrorDarkroomLab
+              artworks={state.artworks}
+              onSaveProcessedArtwork={({
+                sourceArtwork,
+                title,
+                imageUrl,
+                width,
+                height,
+                presetName,
+                palette,
+              }) => {
+                const now = new Date().toISOString();
+                const created: Artwork = {
+                  id: `art-darkroom-${Date.now()}`,
+                  title,
+                  imageUrl,
+                  prompt: sourceArtwork?.prompt ?? `Darkroom chemical finish: ${presetName}`,
+                  negativePrompt: sourceArtwork?.negativePrompt ?? '',
+                  tokens: sourceArtwork ? structuredClone(sourceArtwork.tokens) : [],
+                  styleBlend: sourceArtwork ? structuredClone(sourceArtwork.styleBlend) : [],
+                  provider: 'atelier-darkroom',
+                  model: `darkroom-lab:${presetName.toLowerCase().replace(/\s+/g, '-')}`,
+                  tier: sourceArtwork?.tier ?? 'masterpiece',
+                  aspectRatio: sourceArtwork?.aspectRatio ?? '3:4',
+                  width,
+                  height,
+                  seed: sourceArtwork?.seed ?? Math.floor(100000 + Math.random() * 899999),
+                  estimatedCostUsd: 0,
+                  actualCostUsd: 0,
+                  isSimulated: true,
+                  seriesId: sourceArtwork?.seriesId ?? 'series-dread',
+                  presetId: sourceArtwork?.presetId ?? null,
+                  referenceIds: sourceArtwork?.referenceIds ?? [],
+                  parentId: sourceArtwork?.id ?? null,
+                  batchId: null,
+                  tags: Array.from(
+                    new Set([
+                      ...(sourceArtwork?.tags ?? ['horror']),
+                      'darkroom-lab',
+                      presetName.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                    ]),
+                  ),
+                  rating: 5,
+                  favorite: false,
+                  notes: `Processed through Horror Darkroom Lab (${presetName}).`,
+                  palette,
+                  createdAt: now,
+                };
+                setState((prev) => ({
+                  ...prev,
+                  artworks: [created, ...prev.artworks],
+                }));
+                notify(`Saved "${title}" to Curated Gallery.`, 'success');
+              }}
               onNotify={notify}
             />
           )}

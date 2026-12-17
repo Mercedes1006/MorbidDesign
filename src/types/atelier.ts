@@ -14,6 +14,7 @@ export type WorkspaceTheme = 'obsidian' | 'oxblood' | 'vellum';
 export type ChamberId =
   | 'home'
   | 'nightmare'
+  | 'darkroom-lab'
   | 'studio'
   | 'prompt-lab'
   | 'gallery'

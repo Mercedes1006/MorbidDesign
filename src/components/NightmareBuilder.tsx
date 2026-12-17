@@ -57,8 +57,10 @@ export const NightmareBuilder: React.FC<NightmareBuilderProps> = ({
   const [entityText, setEntityText] = useState<string>(HORROR_ENTITIES[0].promptText);
   const [settingText, setSettingText] = useState<string>(HORROR_SETTINGS[0].promptText);
   const [twistText, setTwistText] = useState<string>(HORROR_TWISTS[2].promptText);
+  const [secondTwistText, setSecondTwistText] = useState<string>('');
   const [cameraText, setCameraText] = useState<string>(HORROR_CAMERAS[0].promptText);
-  const [dreadLevel, setDreadLevel] = useState<DreadLevel>(3);
+  const [dreadLevel, setDreadLevel] = useState<DreadLevel>(4);
+  const [rawHorrorMode, setRawHorrorMode] = useState<boolean>(true);
   const [locks, setLocks] = useState<Record<SlotKey, boolean>>({
     entity: false,
     setting: false,
@@ -72,13 +74,18 @@ export const NightmareBuilder: React.FC<NightmareBuilderProps> = ({
   const selectedTwist = HORROR_TWISTS.find((o) => o.promptText === twistText);
   const selectedCamera = HORROR_CAMERAS.find((o) => o.promptText === cameraText);
 
+  const combinedTwistText = [twistText, secondTwistText].filter(Boolean).join(', ');
+
   const plainEnglishPrompt = useMemo(() => {
     const dread = DREAD_LEVELS[dreadLevel];
-    return [cameraText, entityText, settingText, twistText, dread.directive]
+    const rawSuffix = rawHorrorMode
+      ? 'raw unpolished found-artifact dread, zero Hollywood gloss, oppressive silence'
+      : '';
+    return [cameraText, entityText, settingText, combinedTwistText, dread.directive, rawSuffix]
       .map((s) => s.trim())
       .filter(Boolean)
       .join(', ');
-  }, [entityText, settingText, twistText, cameraText, dreadLevel]);
+  }, [entityText, settingText, combinedTwistText, cameraText, dreadLevel, rawHorrorMode]);
 
   const makeDraft = (): StudioDraft => {
     const arch = HORROR_ARCHETYPES.find((a) => a.id === activeArchetypeId);
@@ -92,12 +99,13 @@ export const NightmareBuilder: React.FC<NightmareBuilderProps> = ({
       selectedSetting?.tag,
       selectedTwist?.tag,
       selectedCamera?.tag,
+      rawHorrorMode ? 'raw-dread' : undefined,
     ].filter((x): x is string => Boolean(x));
 
-    return buildHorrorStudioDraft({
+    const built = buildHorrorStudioDraft({
       entityText,
       settingText,
-      twistText,
+      twistText: combinedTwistText,
       cameraText,
       dreadLevel,
       title,
@@ -105,6 +113,10 @@ export const NightmareBuilder: React.FC<NightmareBuilderProps> = ({
       aspectRatio: arch?.aspectRatio,
       baseDraft: draft,
     });
+    if (rawHorrorMode) {
+      built.negativePrompt = `${built.negativePrompt}, cinematic movie poster, glamorous lighting, smooth AI skin, symmetrical beauty`;
+    }
+    return built;
   };
 
   const applyArchetype = (arch: HorrorArchetype) => {
@@ -115,7 +127,10 @@ export const NightmareBuilder: React.FC<NightmareBuilderProps> = ({
     const cam = HORROR_CAMERAS.find((x) => x.id === arch.cameraId) ?? HORROR_CAMERAS[0];
     if (!locks.entity) setEntityText(ent.promptText);
     if (!locks.setting) setSettingText(set.promptText);
-    if (!locks.twist) setTwistText(tw.promptText);
+    if (!locks.twist) {
+      setTwistText(tw.promptText);
+      setSecondTwistText('');
+    }
     if (!locks.camera) setCameraText(cam.promptText);
     setDreadLevel(arch.dreadLevel);
     onNotify(`Loaded horror preset: ${arch.name}`, 'info');
@@ -125,7 +140,13 @@ export const NightmareBuilder: React.FC<NightmareBuilderProps> = ({
     setActiveArchetypeId('');
     if (slot === 'entity') setEntityText(pickRandom(HORROR_ENTITIES, selectedEntity?.id).promptText);
     if (slot === 'setting') setSettingText(pickRandom(HORROR_SETTINGS, selectedSetting?.id).promptText);
-    if (slot === 'twist') setTwistText(pickRandom(HORROR_TWISTS, selectedTwist?.id).promptText);
+    if (slot === 'twist') {
+      const first = pickRandom(HORROR_TWISTS, selectedTwist?.id);
+      setTwistText(first.promptText);
+      if (secondTwistText) {
+        setSecondTwistText(pickRandom(HORROR_TWISTS, first.id).promptText);
+      }
+    }
     if (slot === 'camera') setCameraText(pickRandom(HORROR_CAMERAS, selectedCamera?.id).promptText);
   };
 
@@ -294,7 +315,10 @@ export const NightmareBuilder: React.FC<NightmareBuilderProps> = ({
                 <div className="panel-body stack-sm" style={{ padding: '14px 16px' }}>
                   <div className="chip-grid">
                     {slot.options.map((opt) => {
-                      const active = slot.value === opt.promptText;
+                      const isTwistSlot = slot.key === 'twist';
+                      const active = isTwistSlot
+                        ? twistText === opt.promptText || secondTwistText === opt.promptText
+                        : slot.value === opt.promptText;
                       return (
                         <button
                           key={opt.id}
@@ -302,7 +326,26 @@ export const NightmareBuilder: React.FC<NightmareBuilderProps> = ({
                           className={`horror-chip ${active ? 'active' : ''}`}
                           onClick={() => {
                             setActiveArchetypeId('');
-                            slot.onChange(opt.promptText);
+                            if (!isTwistSlot) {
+                              slot.onChange(opt.promptText);
+                              return;
+                            }
+                            // Allow stacking up to 2 creepy twists simultaneously
+                            if (twistText === opt.promptText) {
+                              if (secondTwistText) {
+                                setTwistText(secondTwistText);
+                                setSecondTwistText('');
+                              }
+                            } else if (secondTwistText === opt.promptText) {
+                              setSecondTwistText('');
+                            } else if (!twistText) {
+                              setTwistText(opt.promptText);
+                            } else if (!secondTwistText) {
+                              setSecondTwistText(opt.promptText);
+                            } else {
+                              setTwistText(secondTwistText);
+                              setSecondTwistText(opt.promptText);
+                            }
                           }}
                         >
                           {opt.label}
@@ -310,6 +353,12 @@ export const NightmareBuilder: React.FC<NightmareBuilderProps> = ({
                       );
                     })}
                   </div>
+                  {slot.key === 'twist' && (
+                    <div className="font-mono muted" style={{ fontSize: 10.5 }}>
+                      Tip: Click two chips above to stack dual dread twists (
+                      {secondTwistText ? '2 stacked' : '1 active'}).
+                    </div>
+                  )}
                   <input
                     className="input"
                     value={slot.value}
@@ -342,7 +391,7 @@ export const NightmareBuilder: React.FC<NightmareBuilderProps> = ({
                 LEVEL {dreadLevel} · {DREAD_LEVELS[dreadLevel].name.toUpperCase()}
               </span>
             </div>
-            <div className="panel-body">
+            <div className="panel-body stack-sm">
               <div className="grid-4" style={{ gap: 8 }}>
                 {([1, 2, 3, 4] as DreadLevel[]).map((lvl) => (
                   <button
@@ -362,6 +411,21 @@ export const NightmareBuilder: React.FC<NightmareBuilderProps> = ({
                     </div>
                   </button>
                 ))}
+              </div>
+              <div className="row-between" style={{ paddingTop: 4 }}>
+                <div>
+                  <strong style={{ fontSize: 12.5 }}>Raw Anti-Gloss Horror Filter</strong>
+                  <div className="muted" style={{ fontSize: 11.5 }}>
+                    Strips out polished movie-poster lighting &amp; smooth AI gloss for disturbing raw dread.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className={`btn btn-xs ${rawHorrorMode ? 'btn-crimson' : ''}`}
+                  onClick={() => setRawHorrorMode((v) => !v)}
+                >
+                  {rawHorrorMode ? 'Raw Dread ON' : 'OFF'}
+                </button>
               </div>
             </div>
           </section>

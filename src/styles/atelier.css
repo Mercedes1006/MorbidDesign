@@ -1213,13 +1213,26 @@ html[data-theme='oxblood'] .atelier-body {
   color: #ffffff;
 }
 
+@keyframes dread-flicker {
+  0%, 100% { opacity: 1; }
+  41% { opacity: 1; }
+  42% { opacity: 0.25; }
+  43% { opacity: 0.95; }
+  45% { opacity: 0.4; }
+  46% { opacity: 1; }
+  88% { opacity: 0.92; }
+  89% { opacity: 0.3; }
+  90% { opacity: 1; }
+}
+
 .dread-dot {
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: #e83246;
-  box-shadow: 0 0 8px rgba(232, 50, 70, 0.85);
+  box-shadow: 0 0 8px rgba(232, 50, 70, 0.9);
   display: inline-block;
+  animation: dread-flicker 5.5s infinite;
 }
 
 /* Nightmare Builder Controls */

@@ -120,6 +120,30 @@ export const HORROR_ENTITIES: HorrorOption[] = [
     promptText: 'a tarnished antique floor mirror reflecting a hollow-eyed figure standing in an otherwise empty room',
     tag: 'mirror-dread',
   },
+  {
+    id: 'ent-ceiling-crawler',
+    label: 'Pale Figure Clinging to Ceiling',
+    promptText: 'a gaunt bone-pale silhouette pressed motionless flat against the dark cracked ceiling overhead',
+    tag: 'ceiling-horror',
+  },
+  {
+    id: 'ent-doorframe-peek',
+    label: 'Long Fingers Around Doorframe',
+    promptText: 'unnaturally long grey fingers and half a pale staring face peeking silently around a pitch-black doorframe',
+    tag: 'peeking',
+  },
+  {
+    id: 'ent-eyeless-bride',
+    label: 'Eyeless Mourning Bride',
+    promptText: 'a tattered waterlogged Victorian mourning bride in black lace veil with hollow soot-dark eye sockets',
+    tag: 'mourning-bride',
+  },
+  {
+    id: 'ent-mannequin-ward',
+    label: 'Hollow Hospital Mannequin',
+    promptText: 'a cracked plaster anatomical mannequin dressed in a stained hospital gown standing crookedly in shadow',
+    tag: 'mannequin',
+  },
 ];
 
 export const HORROR_SETTINGS: HorrorOption[] = [
@@ -171,6 +195,18 @@ export const HORROR_SETTINGS: HorrorOption[] = [
     promptText: 'a claustrophobic subterranean ossuary tunnel lined floor-to-ceiling with damp skulls and femurs',
     tag: 'catacombs',
   },
+  {
+    id: 'set-morgue',
+    label: 'Cold-Storage Morgue Vault',
+    promptText: 'a rusted subterranean morgue vault with one steel specimen drawer pulled halfway open into darkness',
+    tag: 'morgue',
+  },
+  {
+    id: 'set-subway',
+    label: 'Dead Underground Platform',
+    promptText: 'a deserted flooded underground subway platform lit only by a single dying red emergency exit sign',
+    tag: 'subway-dread',
+  },
 ];
 
 export const HORROR_TWISTS: HorrorOption[] = [
@@ -221,6 +257,30 @@ export const HORROR_TWISTS: HorrorOption[] = [
     label: 'Tattered Burial Shrouds',
     promptText: 'draped in wind-torn decaying burial shrouds and drifting soot ash',
     tag: 'shrouds',
+  },
+  {
+    id: 'tw-head-tilt',
+    label: 'Head Tilted 90° Wrong',
+    promptText: 'head tilted unnaturally at an impossible ninety-degree angle listening in dead silence',
+    tag: 'neck-tilt',
+  },
+  {
+    id: 'tw-frosted-hands',
+    label: 'Pale Hands Against Glass',
+    promptText: 'dozens of faint pale handprints and pressed palms barely visible behind condensation-fogged glass',
+    tag: 'frosted-glass',
+  },
+  {
+    id: 'tw-red-exit',
+    label: 'Blood-Red Emergency Glow',
+    promptText: 'bathed exclusively in oppressive dark arterial red emergency exit lighting with impenetrable black shadows',
+    tag: 'red-light',
+  },
+  {
+    id: 'tw-static-face',
+    label: 'Analog Static Tearing Face',
+    promptText: 'distorted magnetic tape static tearing horizontally right across the figure’s face',
+    tag: 'face-static',
   },
 ];
 

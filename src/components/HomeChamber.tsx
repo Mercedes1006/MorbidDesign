@@ -3,6 +3,7 @@ import {
   Archive,
   ArrowRight,
   Eye,
+  Film,
   Flame,
   FlaskConical,
   FolderKanban,
@@ -81,12 +82,24 @@ export const HomeChamber: React.FC<HomeChamberProps> = ({
       eyebrow: 'Fastest Way to Create',
       title: 'Build a Nightmare (Click-to-Mix)',
       description:
-        'No confusing wildcards or syntax. Pick an Entity, Haunted Place, Creepy Twist, Camera, and Dread Level — reroll any single piece and manifest immediately.',
-      example: '8 Horror Subgenres · Per-Slot Reroll & Lock · 1–4 Dread Dial',
+        'No confusing wildcards or syntax. Pick an Entity, Haunted Place, stack 2 Creepy Twists, pick a Camera, and dial Dread 1–4 — then manifest immediately.',
+      example: '8 Horror Subgenres · Dual Dread Twists · Raw Anti-Gloss Mode',
       cta: 'Open Nightmare Builder',
       featured: true,
       icon: Skull,
       action: () => onNavigate('nightmare'),
+    },
+    {
+      id: 'path-darkroom-lab',
+      eyebrow: 'Cursed Film & Tape Finisher',
+      title: 'Curse Any Image in Horror Darkroom',
+      description:
+        'Take any Gallery plate or upload your own photo and apply 1994 Cursed VHS glitches, RGB split, Arterial Blood-Bath, Night-Vision, and REC timestamps.',
+      example: 'RGB Split · Magnetic Tape Tears · REC 03:14 AM Burn-In · Save to Gallery',
+      cta: 'Open Horror Darkroom Lab',
+      featured: true,
+      icon: Film,
+      action: () => onNavigate('darkroom-lab'),
     },
     {
       id: 'path-alchemist',
@@ -132,19 +145,6 @@ export const HomeChamber: React.FC<HomeChamberProps> = ({
       icon: FolderKanban,
       action: () => onNavigate('series'),
     },
-    {
-      id: 'path-keys',
-      eyebrow: 'Live AI & Backups',
-      title: 'Providers, Spending Lock & Vault',
-      description:
-        'Connect Google Gemini 2.5 / Imagen 4, OpenAI, Replicate, or Local SD — guarded by your Spending Lock — or import/export full JSON backups.',
-      example: usageSettings.zeroPaidSpendingMode
-        ? 'Zero-Paid Lock engaged ($0.00) · Click to manage API keys'
-        : 'Live API mode open · Monthly ceiling enforced',
-      cta: 'Providers & Guardrails',
-      icon: KeyRound,
-      action: () => onNavigate('ledger'),
-    },
   ];
 
   const examplePlates = HORROR_EXAMPLE_RECIPES.map((rec) => ({
@@ -160,7 +160,7 @@ export const HomeChamber: React.FC<HomeChamberProps> = ({
           <div className="stack-sm" style={{ maxWidth: 680 }}>
             <div className="row wrap" style={{ gap: 8 }}>
               <span className="badge badge-oxblood">
-                <span className="dread-dot" /> RESTRICTED DARKROOM · ARCHIVE LIVE
+                <span className="dread-dot" /> RESTRICTED DARKROOM · WARD IV LIVE
               </span>
               <span className="badge">
                 {artworks.length} case plates · {presetCount} presets · {todayCount}/
@@ -169,9 +169,9 @@ export const HomeChamber: React.FC<HomeChamberProps> = ({
             </div>
             <h2 className="home-hero-title">What nightmare are we conjuring tonight?</h2>
             <p className="secondary" style={{ margin: 0, fontSize: 14.5, lineHeight: 1.6 }}>
-              Start with the click-to-mix <strong>Nightmare Builder</strong> — no messy wildcards,
-              just pick an entity, haunted setting, creepy twist, and dread intensity — or load one
-              of the horror case studies below directly into the Darkroom Studio.
+              Mix terrifying scenes in the click-to-build <strong>Nightmare Builder</strong>, run
+              any image through the <strong>Horror Darkroom Lab</strong> (cursed VHS, RGB tears,
+              blood-bath split-tone), or load a Ward IV case study below in one click.
             </p>
           </div>
 
@@ -184,20 +184,27 @@ export const HomeChamber: React.FC<HomeChamberProps> = ({
               <Skull size={15} /> Build a Nightmare <ArrowRight size={14} />
             </button>
             <button
-              id="home-start-studio-btn"
+              id="home-start-darkroom-btn"
               className="btn"
+              onClick={() => onNavigate('darkroom-lab')}
+            >
+              <Film size={15} /> Cursed VHS / Darkroom Lab
+            </button>
+            <button
+              id="home-start-studio-btn"
+              className="btn btn-ghost"
               onClick={() => onNavigate('studio')}
             >
-              <Flame size={15} /> Darkroom Studio
+              <Flame size={15} /> Studio
             </button>
             <button
               className="btn btn-ghost"
-              onClick={() => onNavigate('prompt-lab', 'oracle')}
+              onClick={() => onNavigate('ledger')}
             >
-              <Sparkles size={14} /> 24-Card Oracle
+              <KeyRound size={14} /> API Keys
             </button>
             <button className="btn btn-ghost" onClick={onOpenCommandPalette}>
-              Search <span className="kbd">⌘K</span>
+              <Sparkles size={13} /> <span className="kbd">⌘K</span>
             </button>
           </div>
         </div>
