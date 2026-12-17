@@ -1185,6 +1185,85 @@ input[type='range'] {
   color: var(--ink-primary);
 }
 
+/* Atelier Guide Home Page */
+.home-hero {
+  background: radial-gradient(
+      circle at 12% 18%,
+      rgba(224, 40, 60, 0.12),
+      transparent 48%
+    ),
+    var(--bg-surface);
+  border-color: var(--border-strong);
+}
+
+html[data-theme='vellum'] .home-hero {
+  background: radial-gradient(
+      circle at 12% 18%,
+      rgba(158, 18, 34, 0.07),
+      transparent 48%
+    ),
+    var(--bg-surface);
+}
+
+.home-hero-inner {
+  padding: 26px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.home-hero-title {
+  font-size: 38px;
+  line-height: 1.08;
+  letter-spacing: 0.015em;
+  color: var(--ink-primary);
+}
+
+.guide-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+  transition: border-color 160ms ease, transform 160ms ease, background 160ms ease;
+}
+
+.guide-card:hover {
+  border-color: var(--border-accent);
+  background: var(--bg-elevated);
+  transform: translateY(-2px);
+}
+
+.guide-icon-box {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  color: var(--accent-oxblood);
+  display: grid;
+  place-items: center;
+}
+
+.guide-card-title {
+  font-size: 21px;
+  line-height: 1.2;
+  color: var(--ink-primary);
+}
+
+.guide-example-box {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  background: var(--bg-void);
+  border: 1px solid var(--border-hairline);
+  border-radius: 5px;
+  padding: 8px 10px;
+}
+
 @media (max-width: 1120px) {
   .studio-layout,
   .promptlab-layout,

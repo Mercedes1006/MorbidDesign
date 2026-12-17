@@ -4,6 +4,7 @@ import {
   BarChart3,
   BookMarked,
   Command,
+  Compass,
   Download,
   Flame,
   FolderKanban,
@@ -54,6 +55,7 @@ import {
 import { compileStudioPrompt } from './utils/promptCompiler';
 import { getTodayUsageCount } from './services/budgetGuard';
 import { runPlateGeneration } from './services/providers';
+import { HomeChamber } from './components/HomeChamber';
 import { StudioChamber } from './components/StudioChamber';
 import { PromptLabChamber } from './components/PromptLabChamber';
 import { GalleryChamber } from './components/GalleryChamber';
@@ -78,12 +80,20 @@ interface ToastItem {
 
 const CHAMBERS: Array<{
   id: ChamberId;
-  section: 'Creation' | 'Curation' | 'Governance';
+  section: 'Start' | 'Creation' | 'Curation' | 'Governance';
   label: string;
   subtitle: string;
   shortcut: string;
   icon: React.FC<{ size?: number }>;
 }> = [
+  {
+    id: 'home',
+    section: 'Start',
+    label: 'Atelier Guide',
+    subtitle: 'Quickstart pathways, visual recipe examples & darkroom overview',
+    shortcut: '0',
+    icon: Compass,
+  },
   {
     id: 'studio',
     section: 'Creation',
@@ -96,7 +106,7 @@ const CHAMBERS: Array<{
     id: 'prompt-lab',
     section: 'Creation',
     label: 'Prompt & Lexicon Lab',
-    subtitle: 'Gothic vocabulary forge, style blender & prompt diffing',
+    subtitle: 'Prompt Alchemist, 24-card Morbid Oracle, lexicon & diffing',
     shortcut: '2',
     icon: ScrollText,
   },
@@ -168,7 +178,7 @@ const THEME_LABELS: Record<WorkspaceTheme, string> = {
 export function App() {
   const [state, setState] = useState<AtelierState>(() => createInitialSeedState());
   const [hydrated, setHydrated] = useState(false);
-  const [activeChamber, setActiveChamber] = useState<ChamberId>('studio');
+  const [activeChamber, setActiveChamber] = useState<ChamberId>('home');
   const [promptLabTab, setPromptLabTab] = useState<
     'alchemist' | 'oracle' | 'lexicon' | 'styles' | 'versions'
   >('alchemist');
@@ -409,9 +419,9 @@ export function App() {
         setShowShortcuts((v) => !v);
       } else if (e.key.toLowerCase() === 'l') {
         setActiveChamber('ledger');
-      } else if (e.key >= '1' && e.key <= '9') {
-        const idx = Number(e.key) - 1;
-        if (CHAMBERS[idx]) setActiveChamber(CHAMBERS[idx].id);
+      } else if (e.key >= '0' && e.key <= '9') {
+        const found = CHAMBERS.find((c) => c.shortcut === e.key);
+        if (found) setActiveChamber(found.id);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -665,7 +675,14 @@ export function App() {
       <aside className="atelier-rail">
         <div className="rail-brand">
           <div className="rail-brand-top">
-            <div className="brand-crest">M</div>
+            <div
+              className="brand-crest"
+              style={{ cursor: 'pointer' }}
+              onClick={() => setActiveChamber('home')}
+              title="Return to Atelier Guide (Home)"
+            >
+              M
+            </div>
             <button
               className="btn btn-ghost btn-xs"
               onClick={() =>
@@ -683,7 +700,12 @@ export function App() {
             </button>
           </div>
           {!collapsed && (
-            <div className="brand-mark">
+            <div
+              className="brand-mark"
+              style={{ cursor: 'pointer' }}
+              onClick={() => setActiveChamber('home')}
+              title="Return to Atelier Guide (Home)"
+            >
               <div className="brand-title">
                 The Morbid{' '}
                 <br />
@@ -695,7 +717,7 @@ export function App() {
         </div>
 
         <nav className="rail-nav" aria-label="Atelier Chambers">
-          {(['Creation', 'Curation', 'Governance'] as const).map((section) => (
+          {(['Start', 'Creation', 'Curation', 'Governance'] as const).map((section) => (
             <React.Fragment key={section}>
               {!collapsed && <div className="rail-section-label">{section}</div>}
               {CHAMBERS.filter((c) => c.section === section).map((c) => {
@@ -830,6 +852,23 @@ export function App() {
         </header>
 
         <main className="atelier-body">
+          {activeChamber === 'home' && (
+            <HomeChamber
+              artworks={state.artworks}
+              series={state.series}
+              presetCount={state.presets.length}
+              todayCount={todayCount}
+              usageSettings={state.usageSettings}
+              onNavigate={(chamber, tab) => {
+                if (tab) setPromptLabTab(tab);
+                setActiveChamber(chamber);
+              }}
+              onLoadExampleIntoStudio={(art) => handleLoadArtworkIntoStudio(art, true)}
+              onInspectArtwork={(art) => setLightboxArtworkId(art.id)}
+              onOpenCommandPalette={() => setShowCommandPalette(true)}
+            />
+          )}
+
           {activeChamber === 'studio' && (
             <StudioChamber
               draft={draft}

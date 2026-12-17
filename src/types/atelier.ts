@@ -12,6 +12,7 @@ export type AspectRatio = '1:1' | '3:4' | '4:3' | '2:3' | '16:9' | '9:16';
 export type WorkspaceTheme = 'obsidian' | 'oxblood' | 'vellum';
 
 export type ChamberId =
+  | 'home'
   | 'studio'
   | 'prompt-lab'
   | 'gallery'
